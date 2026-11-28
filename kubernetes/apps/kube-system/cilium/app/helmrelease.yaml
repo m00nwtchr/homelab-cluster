@@ -51,7 +51,10 @@ spec:
     dashboards:
       enabled: true
 
-    devices: lan0 tailscale0
+    devices:
+      - lan0
+      - enp+
+      - tailscale0
     enableIPv4BIGTCP: true
     enableIPv6BIGTCP: true
     enableIPv6Masquerade: true
