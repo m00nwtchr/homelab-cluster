@@ -18,7 +18,7 @@ spec:
     controllers:
       *app :
         pod:
-          hostUsers: false
+          # hostUsers: false
           securityContext:
             runAsUser: 65532
             runAsGroup: 65532
