@@ -37,9 +37,12 @@ kind: CiliumL2AnnouncementPolicy
 metadata:
   name: l2-policy
 spec:
-  loadBalancerIPs: true
   interfaces:
-    - lan0
+    - "^lan0$"
+  loadBalancerIPs: true
   nodeSelector:
     matchLabels:
-      kubernetes.io/os: linux
+      naktis.eu/edge: "true"
+  # serviceSelector:
+  #   matchLabels:
+  #     naktis.eu/exposure: proxy
