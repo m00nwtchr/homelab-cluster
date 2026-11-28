@@ -51,6 +51,7 @@ spec:
     dashboards:
       enabled: true
 
+    MTU: 1280 # Tailscale MTU
     devices:
       - lan0
       - enp+
