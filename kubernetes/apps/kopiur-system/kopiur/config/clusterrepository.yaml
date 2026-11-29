@@ -12,7 +12,7 @@ spec:
       auth:
         secretRef:
           name: garage-kopiur
-      bucket: kopia
+      bucket: kopiur
       endpoint: garage.garage.svc.cluster.local:3900
       region: garage
       tls:
