@@ -32,6 +32,8 @@ spec:
 
   statefulSet:
     pod:
+      nodeSelector:
+        naktis.eu/edge: "true"
       tailscaleContainer:
         debug:
           enable: false
