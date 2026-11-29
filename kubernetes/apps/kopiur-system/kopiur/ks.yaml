@@ -26,13 +26,18 @@ kind: Kustomization
 metadata:
   name: kopiur-config
 spec:
-  components: []
+  components:
+    - ../../../../components/s3
   dependsOn:
     - name: kopiur
   interval: 1h
   path: ./kubernetes/apps/kopiur-system/kopiur/config
   prune: true
   postBuild:
+    substitute:
+      APP: kopiur
+      S3_ID_KEY: AWS_ACCESS_KEY_ID
+      S3_ID_SECRET: AWS_SECRET_ACCESS_KEY
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

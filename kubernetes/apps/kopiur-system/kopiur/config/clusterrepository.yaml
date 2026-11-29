@@ -11,7 +11,7 @@ spec:
     s3:
       auth:
         secretRef:
-          name: kopiur-garage-secret
+          name: garage-kopiur
       bucket: kopia
       endpoint: garage.garage.svc.cluster.local:3900
       region: garage

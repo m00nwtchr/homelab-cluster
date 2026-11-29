@@ -1,4 +1,5 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/garage.rajsingh.info/garagekey_v1beta1.json
 apiVersion: garage.rajsingh.info/v1beta1
 kind: GarageKey
 metadata:
@@ -14,5 +15,5 @@ spec:
       write: true
   secretTemplate:
     name: garage-${APP}
-    accessKeyIdKey: ACCESS_KEY_ID
-    secretAccessKeyKey: ACCESS_SECRET_KEY
+    accessKeyIdKey: ${S3_ID_KEY:=ACCESS_KEY_ID}
+    secretAccessKeyKey: ${S3_SECRET_KEY:=ACCESS_SECRET_KEY}
