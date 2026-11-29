@@ -6,3 +6,4 @@ resources:
   - ./garagecluster.yaml
   - ./httproute.yaml
   - ./priorityclass.yaml
+  - ./referencegrant.yaml

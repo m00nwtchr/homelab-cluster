@@ -10,10 +10,10 @@ spec:
     endpointURL: http://garage.garage.svc:3900
     s3Credentials:
       accessKeyId:
-        name: garage
+        name: garage-postgres
         key: ACCESS_KEY_ID
       secretAccessKey:
-        name: garage
+        name: garage-postgres
         key: ACCESS_SECRET_KEY
       region:
         name: garage

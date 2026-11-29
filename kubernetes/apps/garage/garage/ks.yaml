@@ -36,12 +36,12 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app garage-instance
+  name: garage-instance
   namespace: &namespace garage
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: garage
+      app.kubernetes.io/name: &app garage
   components: []
   dependsOn:
     - name: garage-operator

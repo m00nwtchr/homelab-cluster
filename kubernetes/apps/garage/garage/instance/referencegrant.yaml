@@ -1,0 +1,29 @@
+---
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageReferenceGrant
+metadata:
+  name: allow-garage
+spec:
+  from:
+    - kind: GarageKey
+      namespace: database
+    - kind: GarageBucket
+      namespace: database
+
+    - kind: GarageKey
+      namespace: default
+    - kind: GarageBucket
+      namespace: default
+
+    - kind: GarageKey
+      namespace: opencloud
+    - kind: GarageBucket
+      namespace: opencloud
+
+    - kind: GarageKey
+      namespace: postgres
+    - kind: GarageBucket
+      namespace: postgres
+  to:
+    - kind: GarageCluster
+      name: garage

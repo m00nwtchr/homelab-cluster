@@ -1,0 +1,16 @@
+---
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageBucket
+metadata:
+  name: ${APP}
+spec:
+  clusterRef:
+    name: garage
+    namespace: garage
+  globalAlias: ${APP}
+  deletionPolicy: Retain
+  lifecycle:
+    rules:
+      - id: abort-incomplete-uploads
+        status: Enabled
+        abortIncompleteMultipartUploadDays: 7
