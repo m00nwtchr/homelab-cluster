@@ -14,6 +14,7 @@ spec:
     - ../../../../components/kopiur
     - ../../../../components/gatus/external
     - ../../../../components/secret
+    - ../../../../components/s3
   dependsOn:
     - name: kopiur
       namespace: kopiur-system

@@ -45,6 +45,16 @@ spec:
               STORAGE_USERS_DECOMPOSEDS3_ENDPOINT: http://garage.garage.svc.cluster.local.:3900
               STORAGE_USERS_DECOMPOSEDS3_REGION: garage
               STORAGE_USERS_DECOMPOSEDS3_BUCKET: *app
+              STORAGE_USERS_DECOMPOSEDS3_ACCESS_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: "garage-{{ .Release.Name }}"
+                    key: ACCESS_KEY_ID
+              STORAGE_USERS_DECOMPOSEDS3_SECRET_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: "garage-{{ .Release.Name }}"
+                    key: ACCESS_SECRET_KEY
 
               # email server (if configured)
               # NOTIFICATIONS_SMTP_HOST: "${SMTP_HOST}"
