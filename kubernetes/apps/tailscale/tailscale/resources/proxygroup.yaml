@@ -7,7 +7,7 @@ metadata:
 spec:
   type: ingress
   replicas: 1
-  proxyClass: ts-proxy
+  proxyClass: edge
 ---
 # yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/tailscale.com/proxygroup_v1alpha1.json
 apiVersion: tailscale.com/v1alpha1
@@ -17,13 +17,13 @@ metadata:
 spec:
   type: egress
   replicas: 1
-  proxyClass: ts-proxy
+  proxyClass: edge
 ---
 # yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/tailscale.com/proxyclass_v1alpha1.json
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyClass
 metadata:
-  name: ts-proxy
+  name: edge
 spec:
   metrics:
     enable: true

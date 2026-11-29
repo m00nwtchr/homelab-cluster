@@ -40,7 +40,7 @@ spec:
     proxyConfig:
       image:
         repository: ghcr.io/tailscale/tailscale
-      defaultProxyClass: "ts-proxy"
+      defaultProxyClass: "edge"
   valuesFrom:
     - kind: Secret
       name: tailscale-operator-values
