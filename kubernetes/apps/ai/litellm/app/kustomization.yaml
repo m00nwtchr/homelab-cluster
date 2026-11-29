@@ -11,6 +11,7 @@ resources:
   - ./virtualkey.yaml
   - ./models/auto.yaml
   - ./models/chatgpt.yaml
+  - ./models/glm-ocr.yaml
   - ./models/honcho-fast.yaml
   - ./models/honcho-quality.yaml
   - ./models/lfm3-1.7b.yaml
