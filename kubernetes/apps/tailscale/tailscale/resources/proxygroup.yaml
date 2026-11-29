@@ -37,6 +37,9 @@ spec:
       tailscaleContainer:
         debug:
           enable: false
+        env:
+          - name: TS_LOCAL_ADDR_PORT
+            value: "[::]:9002"
 
   # staticEndpoints:
   #   nodePort:
