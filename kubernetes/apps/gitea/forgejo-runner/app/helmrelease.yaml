@@ -70,7 +70,7 @@ spec:
           daemon:
             image:
               repository: docker
-              tag: 29.7.1-dind@sha256:e8faad5a8dc5279dff929afc5449f2791736912fff9f99351d742db2fad01b4c
+              tag: 29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
             resources:
               requests:
                 cpu: 10m
