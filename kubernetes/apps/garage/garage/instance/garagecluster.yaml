@@ -15,6 +15,12 @@ spec:
     data:
       size: 100Gi
       storageClassName: zfs-vault
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        memory: 2Gi
     securityContext:
       runAsNonRoot: true
       runAsUser: 1000
