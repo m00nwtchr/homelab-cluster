@@ -1,68 +1,40 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/source.toolkit.fluxcd.io/gitrepository_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/source.toolkit.fluxcd.io/ocirepository_v1.json
 apiVersion: source.toolkit.fluxcd.io/v1
-kind: GitRepository
+kind: OCIRepository
 metadata:
-  name: garage
+  name: garage-operator
 spec:
-  interval: 5m
-  url: https://git.deuxfleurs.fr/Deuxfleurs/garage.git
+  interval: 15m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
   ref:
-    branch: main-v2
-  ignore: |-
-    # exclude all
-    /*
-    # include charts directory
-    !/script/helm/
+    tag: 0.9.3
+  url: oci://ghcr.io/rajsinghtech/charts/garage-operator
+  verify:
+    provider: cosign
+    matchOIDCIdentity:
+      - issuer: "^https://token.actions.githubusercontent.com$"
+        subject: "^https://github.com/rajsinghtech/garage-operator.*$"
 ---
 # yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: &app garage
+  name: &app garage-operator
 spec:
   interval: 1h
-  chart:
-    spec:
-      chart: script/helm/garage
-      sourceRef:
-        kind: GitRepository
-        name: garage
+  chartRef:
+    kind: OCIRepository
+    name: *app
   values:
-    podSecurityContext:
-      fsGroupChangePolicy: "OnRootMismatch"
-
-    garage:
-      replicationFactor: "1"
-
-      s3:
-        api:
-          rootDomain: ".s3.${SECRET_DOMAIN}"
-        web:
-          rootDomain: ".web.${SECRET_DOMAIN}"
-
-    persistence:
-      meta:
-        size: 1Gi
-      data:
-        storageClass: zfs-vault
-        size: 80Gi
-
-    deployment:
-      replicaCount: 1
-
-    priorityClassName: garage-priority
-
     resources:
       limits:
-        cpu: 200m
-        memory: 2048Mi
-      requests:
-        cpu: 200m
-        memory: 2048Mi
-
-    monitoring:
-      metrics:
-        enabled: true
-        serviceMonitor:
-          enabled: true
+        cpu: ~
+    prometheusRules:
+      enabled: true
+      labels:
+        component: garage-operator
+    grafanaDashboard:
+      enabled: true
