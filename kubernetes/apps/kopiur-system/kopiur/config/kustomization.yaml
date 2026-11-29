@@ -7,3 +7,14 @@ resources:
   - ./externalsecret.yaml
   - ./httproute.yaml
   - ./kopiurbackup-rgd.yaml
+patches:
+  - target:
+      group: garage.rajsingh.info
+      version: v1beta1
+      kind: GarageKey
+    patch: |-
+      - op: add
+        path: /spec/secretTemplate/annotations
+        value:
+          reflector.v1.k8s.emberstack.com/reflection-allowed: "true"
+          reflector.v1.k8s.emberstack.com/reflection-auto-enabled: "true"
