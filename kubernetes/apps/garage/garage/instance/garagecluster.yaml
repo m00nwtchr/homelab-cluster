@@ -1,0 +1,40 @@
+---
+apiVersion: garage.rajsingh.info/v1beta2
+kind: GarageCluster
+metadata:
+  name: garage
+spec:
+  zone: garage
+  replication:
+    factor: 1
+  storage:
+    replicas: 1
+    metadata:
+      size: 10Gi
+    data:
+      size: 100Gi
+      storageClassName: zfs-vault
+    securityContext:
+      fsGroupChangePolicy: OnRootMismatch
+    priorityClassName: garage-priority
+    pvcRetentionPolicy:
+      whenDeleted: Retain
+      whenScaled: Retain
+  network:
+    rpcBindPort: 3901
+    service:
+      type: ClusterIP
+  s3Api:
+    bindPort: 3900
+    region: garage
+    rootDomain: ".s3.${MAIN_DOMAIN}"
+  webApi:
+    enabled: true
+    bindPort: 3902
+    rootDomain: ".web.${MAIN_DOMAIN}"
+  admin:
+    adminTokenSecretRef:
+      name: garage-admin-token
+      key: admin-token
+  monitoring:
+    enabled: true
