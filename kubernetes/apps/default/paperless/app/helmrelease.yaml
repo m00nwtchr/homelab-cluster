@@ -79,7 +79,7 @@ spec:
               DISABLE_GOOGLE_CHROME: "1"
             image:
               repository: docker.io/gotenberg/gotenberg
-              tag: 8.34.0@sha256:67097317623a503ba2a6a7e9ae8db6929a1f7e1bbd88077bacf2d325fbdab923
+              tag: 9.11.0@sha256:af079892eed11cd6e39a04a30bd5f59b7b212dadac944e6d89cecad2d7a34c81
             resources:
               limits:
                 memory: 142Mi
