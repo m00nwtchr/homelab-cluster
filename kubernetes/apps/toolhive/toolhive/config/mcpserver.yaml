@@ -42,7 +42,7 @@ kind: MCPServer
 metadata:
   name: &name karakeep
 spec:
-  image: ghcr.io/karakeep-app/karakeep-mcp:latest@sha256:5bd2925b67ceab1fe82fba00e07b00f912fd44b50d49417f9644946e63f31026
+  image: ghcr.io/karakeep-app/karakeep-mcp:latest@sha256:55212b20cfcb91b61af51c9db3cf85ab016d61f4e9044b6a4d31d79c8c7d37b2
   transport: stdio
   groupRef:
     name: mcp-tools
