@@ -30,7 +30,7 @@ spec:
           app:
             image:
               repository: ghcr.io/n8n-io/n8n
-              tag: 2.30.2@sha256:ffe3d68cfb30dd51ac33e6ede52c7d1ce4c04fa39a1f400e3b0b50eecde16412
+              tag: 2.50.4@sha256:fd09f2c8b58d738491374658090af1cc4de5a44408f00c73fe7e31e6b2f62525
             env:
               EXECUTIONS_DATA_PRUNE: true
               EXECUTIONS_DATA_MAX_AGE: 7
