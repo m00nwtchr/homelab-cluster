@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/http.keda.sh/interceptorroute_v1beta1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/http.keda.sh/interceptorroute_v1beta1.json
 apiVersion: http.keda.sh/v1beta1
 kind: InterceptorRoute
 metadata:

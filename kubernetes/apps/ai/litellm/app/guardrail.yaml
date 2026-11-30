@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/litellm.home-operations.com/litellmguardrail_v1alpha1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/litellm.home-operations.com/litellmguardrail_v1alpha1.json
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMGuardrail
 metadata:

@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/kagent.dev/modelconfig_v1alpha2.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kagent.dev/modelconfig_v1alpha2.json
 apiVersion: kagent.dev/v1alpha2
 kind: ModelConfig
 metadata:

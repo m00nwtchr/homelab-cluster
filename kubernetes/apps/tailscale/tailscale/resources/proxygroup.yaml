@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/tailscale.com/proxygroup_v1alpha1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/tailscale.com/proxygroup_v1alpha1.json
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyGroup
 metadata:
@@ -19,7 +19,7 @@ spec:
 #   replicas: 1
 #   proxyClass: edge
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/tailscale.com/proxyclass_v1alpha1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/tailscale.com/proxyclass_v1alpha1.json
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyClass
 metadata:

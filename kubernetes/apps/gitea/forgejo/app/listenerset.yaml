@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/gateway.networking.k8s.io/listenerset_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/gateway.networking.k8s.io/listenerset_v1.json
 apiVersion: gateway.networking.k8s.io/v1
 kind: ListenerSet
 metadata:
@@ -13,7 +13,7 @@ spec:
       protocol: TCP
       port: 22
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/gateway.networking.k8s.io/listenerset_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/gateway.networking.k8s.io/listenerset_v1.json
 apiVersion: gateway.networking.k8s.io/v1
 kind: ListenerSet
 metadata:

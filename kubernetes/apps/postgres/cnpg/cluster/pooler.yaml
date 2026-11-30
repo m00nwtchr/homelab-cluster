@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/postgresql.cnpg.io/pooler_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/postgresql.cnpg.io/pooler_v1.json
 apiVersion: postgresql.cnpg.io/v1
 kind: Pooler
 metadata:
@@ -52,7 +52,7 @@ spec:
       # sends this and we'd rather pool than reject).
       ignore_startup_parameters: search_path
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/postgresql.cnpg.io/pooler_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/postgresql.cnpg.io/pooler_v1.json
 apiVersion: postgresql.cnpg.io/v1
 kind: Pooler
 metadata:
@@ -100,7 +100,7 @@ spec:
       # and search_path.
       ignore_startup_parameters: search_path
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/monitoring.coreos.com/podmonitor_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/monitoring.coreos.com/podmonitor_v1.json
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
@@ -112,7 +112,7 @@ spec:
   podMetricsEndpoints:
     - port: metrics
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/monitoring.coreos.com/podmonitor_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/monitoring.coreos.com/podmonitor_v1.json
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:

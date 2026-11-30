@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/fluxcd.controlplane.io/resourceset_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/fluxcd.controlplane.io/resourceset_v1.json
 apiVersion: fluxcd.controlplane.io/v1
 kind: ResourceSet
 metadata:

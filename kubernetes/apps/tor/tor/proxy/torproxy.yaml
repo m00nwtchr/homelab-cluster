@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/tor.agabani.co.uk/torproxy_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/tor.agabani.co.uk/torproxy_v1.json
 apiVersion: tor.agabani.co.uk/v1
 kind: TorProxy
 metadata:

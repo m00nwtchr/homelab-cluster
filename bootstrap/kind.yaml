@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/kind.x-k8s.io/cluster_v1alpha4.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kind.x-k8s.io/cluster_v1alpha4.json
 # kind-bootstrap.yaml
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
