@@ -33,7 +33,7 @@ spec:
                   secretKeyRef:
                     name: kanidm-${APP}-oidc
                     key: client-secret
-              QUI__OIDC_REDIRECT_URL: https://${APP}.${SECRET_DOMAIN}/api/auth/oidc/callback
+              QUI__OIDC_REDIRECT_URL: https://${APP}.${MAIN_DOMAIN}/api/auth/oidc/callback
               QUI__OIDC_DISABLE_BUILT_IN_LOGIN: "true"
             envFrom:
               - secretRef:
@@ -80,7 +80,7 @@ spec:
     route:
       app:
         hostnames:
-          - "{{ .Release.Name }}.${SECRET_DOMAIN}"
+          - "{{ .Release.Name }}.${MAIN_DOMAIN}"
         parentRefs:
           - name: internal
             namespace: network

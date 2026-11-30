@@ -10,6 +10,6 @@ spec:
         annotations:
           com.dashbrr.service.type: "${APP}"
           com.dashbrr.service.url: "http://${APP}.${NAMESPACE}.svc.cluster.local"
-          com.dashbrr.service.access_url: "https://${APP}.${SECRET_DOMAIN}"
+          com.dashbrr.service.access_url: "https://${APP}.${MAIN_DOMAIN}"
           com.dashbrr.service.apikey: "$${${APP^^}_${DASHBRR_API_KEY:=API_KEY}}"
           com.dashbrr.service.enabled: "true"

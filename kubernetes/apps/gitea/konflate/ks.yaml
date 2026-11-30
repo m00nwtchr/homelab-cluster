@@ -18,7 +18,6 @@ spec:
       APP: *app
       NAME: konflate
       NAMESPACE: *namespace
-      DOMAIN: ${MAIN_DOMAIN}
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

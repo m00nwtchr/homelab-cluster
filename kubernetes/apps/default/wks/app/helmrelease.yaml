@@ -46,7 +46,7 @@ spec:
 
     route:
       app:
-        hostnames: ["${SECRET_DOMAIN}", "${MAIN_DOMAIN}"]
+        hostnames: ["${MAIN_DOMAIN}"]
         parentRefs:
           - name: internal
             namespace: network

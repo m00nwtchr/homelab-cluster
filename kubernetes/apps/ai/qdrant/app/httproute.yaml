@@ -5,7 +5,7 @@ kind: HTTPRoute
 metadata:
   name: &app ${APP}
 spec:
-  hostnames: ["qdrant.${SECRET_DOMAIN}"]
+  hostnames: ["qdrant.${MAIN_DOMAIN}"]
   parentRefs:
     - name: internal
       namespace: network

@@ -28,11 +28,11 @@ spec:
               DEFAULT_LANGUAGE: "en_GB"
               DEFAULT_LOCALE: "equal"
               #              SITE_OWNER: ""
-              APP_URL: "https://firefly.${SECRET_DOMAIN}"
+              APP_URL: "https://firefly.${MAIN_DOMAIN}"
               TRUSTED_PROXIES: "*"
 
               COOKIE_PATH: "/"
-              COOKIE_DOMAIN: "firefly.${SECRET_DOMAIN}"
+              COOKIE_DOMAIN: "firefly.${MAIN_DOMAIN}"
               COOKIE_SECURE: "true"
               COOKIE_SAMESITE: "lax"
               DISABLE_FRAME_HEADER: "false" # just to be sure
@@ -104,7 +104,7 @@ spec:
               APP_DEBUG: "false"
               LOG_CHANNEL: "stdout"
               FIREFLY_III_URL: http://firefly.default.svc.cluster.local
-              VANITY_URL: "https://firefly.${SECRET_DOMAIN}"
+              VANITY_URL: "https://firefly.${MAIN_DOMAIN}"
               # FIREFLY_III_CLIENT_ID:
               #   valueFrom:
               #     secretKeyRef:
@@ -145,7 +145,7 @@ spec:
     route:
       app:
         forceRename: *app
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         parentRefs:
           - name: internal
             namespace: network
@@ -154,7 +154,7 @@ spec:
               - identifier: *app
                 port: 80
       api:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         parentRefs:
           - name: internal
             namespace: network

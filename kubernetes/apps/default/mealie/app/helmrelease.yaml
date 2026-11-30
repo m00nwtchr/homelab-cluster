@@ -28,7 +28,7 @@ spec:
               TZ: ${TZ}
               HOST: "::"
               API_HOST: "*"
-              BASE_URL: https://${APP}.${SECRET_DOMAIN}
+              BASE_URL: https://${APP}.${MAIN_DOMAIN}
 
               DB_ENGINE: postgres
               POSTGRES_URL_OVERRIDE:
@@ -89,7 +89,7 @@ spec:
 
     route:
       app:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         parentRefs:
           - name: external
             namespace: network

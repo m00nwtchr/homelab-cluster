@@ -23,7 +23,6 @@ spec:
       APP: *app
       NAMESPACE: *namespace
       SUBDOMAIN: gts
-      DOMAIN: ${MAIN_DOMAIN}
       KOPIUR_CAPACITY: 10Gi
       OIDC_DISPLAY_NAME: GoToSocial
       OIDC_CALLBACK: /auth/callback

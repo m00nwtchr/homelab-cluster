@@ -6,8 +6,8 @@ metadata:
   name: garage
 spec:
   hostnames:
-    - "s3.${SECRET_DOMAIN}"
-    - "*.s3.${SECRET_DOMAIN}"
+    - "s3.${MAIN_DOMAIN}"
+    - "*.s3.${MAIN_DOMAIN}"
   parentRefs:
     - name: internal
       namespace: network

@@ -48,7 +48,7 @@ spec:
               SFTPGO_HTTPD__BINDINGS__0__ADDRESS: "[::]"
               SFTPGO_HTTPD__BINDINGS__0__PORT: 8080
               SFTPGO_HTTPD__BINDINGS__0__OIDC__CONFIG_URL: https://idm.${MAIN_DOMAIN}/oauth2/openid/${APP}
-              SFTPGO_HTTPD__BINDINGS__0__OIDC__REDIRECT_BASE_URL: https://{{ .Release.Name }}.${SECRET_DOMAIN}
+              SFTPGO_HTTPD__BINDINGS__0__OIDC__REDIRECT_BASE_URL: https://{{ .Release.Name }}.${MAIN_DOMAIN}
               SFTPGO_HTTPD__BINDINGS__0__OIDC__SCOPES: openid,profile,email
               SFTPGO_HTTPD__BINDINGS__0__OIDC__USERNAME_FIELD: preferred_username
               SFTPGO_HTTPD__BINDINGS__0__OIDC__IMPLICIT_ROLES: "true"
@@ -102,7 +102,7 @@ spec:
         ipFamilyPolicy: PreferDualStack
         loadBalancerClass: "io.cilium/node"
         annotations:
-          external-dns.alpha.kubernetes.io/hostname: sftp.${SECRET_DOMAIN}
+          external-dns.alpha.kubernetes.io/hostname: sftp.${MAIN_DOMAIN}
           # lbipam.cilium.io/ips: 192.168.69.133,fd5d:a293:f321:69::133
         ports:
           sftp:
@@ -112,7 +112,7 @@ spec:
 
     route:
       app:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         parentRefs:
           - name: internal
             namespace: network

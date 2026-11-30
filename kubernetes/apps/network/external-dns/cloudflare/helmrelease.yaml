@@ -29,7 +29,7 @@ spec:
     sources: ["crd", "gateway-httproute", "gateway-tlsroute", "service"]
     txtPrefix: k8s.
     txtOwnerId: default
-    domainFilters: ["${SECRET_DOMAIN}", "voltkonekt.pl"]
+    domainFilters: ["voltkonekt.pl"]
     serviceMonitor:
       enabled: true
     podAnnotations:

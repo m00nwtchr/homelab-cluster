@@ -30,7 +30,7 @@ spec:
     name: *app
   values:
     config:
-      repo: forgejo://git.${SECRET_DOMAIN}/m00n/homelab-cluster
+      repo: forgejo://git.${MAIN_DOMAIN}/m00n/homelab-cluster
       statusChecks: true
       prComments: true
       verifyImages: true

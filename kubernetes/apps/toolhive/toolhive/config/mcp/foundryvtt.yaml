@@ -11,7 +11,7 @@ spec:
     name: mcp-tools
   env:
     - name: FOUNDRY_CHRONICLE_HOSTNAME
-      value: foundryvtt.naktis.eu
+      value: foundryvtt.${MAIN_DOMAIN}
     - name: FOUNDRY_CHRONICLE_USERNAME
       value: MCP
   secrets:

@@ -64,7 +64,7 @@ spec:
     type: oidc
     oidcConfigRef:
       audience: https://mcp.${MAIN_DOMAIN}/mcp
-      resourceUrl: https://mcp.naktis.eu/mcp
+      resourceUrl: https://mcp.${MAIN_DOMAIN}/mcp
       name: toolhive-oidc
   outgoingAuth:
     source: discovered

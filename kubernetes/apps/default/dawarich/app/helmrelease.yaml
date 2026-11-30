@@ -31,7 +31,7 @@ spec:
               # RAILS_ENV: development
               TIME_ZONE: "${TZ}"
               REDIS_URL: redis://localhost:6379
-              APPLICATION_HOSTS: "{{ .Release.Name }}.${SECRET_DOMAIN},{{ .Release.Name }}.default.svc.cluster.local"
+              APPLICATION_HOSTS: "{{ .Release.Name }}.${MAIN_DOMAIN},{{ .Release.Name }}.default.svc.cluster.local"
               APPLICATION_PROTOCOL: http
               MIN_MINUTES_SPENT_IN_CITY: 60
               DISTANCE_UNIT: km
@@ -48,7 +48,7 @@ spec:
                     name: "kanidm-{{ .Release.Name }}-oidc"
                     key: client-secret
               OIDC_ISSUER: "https://idm.${MAIN_DOMAIN}/oauth2/openid/{{ .Release.Name }}"
-              OIDC_REDIRECT_URI: https://{{ .Release.Name }}.${SECRET_DOMAIN}/users/auth/openid_connect/callback
+              OIDC_REDIRECT_URI: https://{{ .Release.Name }}.${MAIN_DOMAIN}/users/auth/openid_connect/callback
               OIDC_PROVIDER_NAME: Kanidm
               OIDC_PKCE_ENABLED: true
 
@@ -97,7 +97,7 @@ spec:
 
     route:
       app:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         annotations:
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: Home

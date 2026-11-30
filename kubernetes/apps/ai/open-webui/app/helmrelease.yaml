@@ -73,8 +73,8 @@ spec:
 
               # Web
               HOST: "::"
-              WEBUI_URL: https://${APP}.${SECRET_DOMAIN}
-              CORS_ALLOW_ORIGIN: https://${APP}.${SECRET_DOMAIN}
+              WEBUI_URL: https://${APP}.${MAIN_DOMAIN}
+              CORS_ALLOW_ORIGIN: https://${APP}.${MAIN_DOMAIN}
               ENABLE_LOGIN_FORM: False
 
               DATABASE_URL:
@@ -101,7 +101,7 @@ spec:
 
     route:
       app:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         parentRefs:
           - name: internal
             namespace: network

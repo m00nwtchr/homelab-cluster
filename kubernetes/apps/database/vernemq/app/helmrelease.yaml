@@ -125,7 +125,7 @@ spec:
         type: LoadBalancer
         sessionAffinity: ClientIP # vernemq docs note that hopping between pods causes a significate data replication/sync cost
         annotations:
-          external-dns.alpha.kubernetes.io/hostname: "mqtt.${SECRET_DOMAIN}."
+          external-dns.alpha.kubernetes.io/hostname: "mqtt.${MAIN_DOMAIN}."
           lbipam.cilium.io/ips: fd42:78a5:2c09::242
         ports: &ports
           mqtt:
@@ -143,7 +143,7 @@ spec:
     route:
       app:
         hostnames:
-          - "{{ .Release.Name }}.${SECRET_DOMAIN}"
+          - "{{ .Release.Name }}.${MAIN_DOMAIN}"
         parentRefs:
           - name: internal
             namespace: network

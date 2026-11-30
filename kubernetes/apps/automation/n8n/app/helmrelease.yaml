@@ -39,7 +39,7 @@ spec:
               N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: false
               N8N_PROTOCOL: "https"
               N8N_PORT: &port 8080
-              N8N_HOST: &hostName ${APP}.${SECRET_DOMAIN}
+              N8N_HOST: &hostName ${APP}.${MAIN_DOMAIN}
               N8N_LOG_LEVEL: info
               N8N_LOG_OUTPUT: console
 
@@ -85,7 +85,7 @@ spec:
 
       webhook:
         hostnames:
-          - ${APP}-webhook.${SECRET_DOMAIN}
+          - ${APP}-webhook.${MAIN_DOMAIN}
         parentRefs:
           - name: external
             namespace: network

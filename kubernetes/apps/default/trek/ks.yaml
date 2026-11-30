@@ -22,7 +22,6 @@ spec:
       APP: *app
       NAMESPACE: *namespace
       NAME: TREK
-      DOMAIN: ${MAIN_DOMAIN}
       KOPIUR_PUID: "65532"
       KOPIUR_PGID: "65532"
       OIDC_DISPLAY_NAME: trek

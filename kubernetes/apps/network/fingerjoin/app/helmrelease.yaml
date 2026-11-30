@@ -37,7 +37,6 @@ spec:
           - name: external
             namespace: network
         hostnames:
-          - ${SECRET_DOMAIN}
           - ${MAIN_DOMAIN}
         rules:
           - backendRefs:

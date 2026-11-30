@@ -26,7 +26,7 @@ spec:
       KOPIUR_PGID: "2000"
       OIDC_DISPLAY_NAME: "Jellyfin"
       OIDC_CALLBACK: /sso/OID/redirect/kanidm
-      OIDC_EXTRA_CALLBACKS: '["https://jellyfin.m00nlit.dev/sso/OID/r/kanidm"]'
+      OIDC_EXTRA_CALLBACKS: '["https://jellyfin.${MAIN_DOMAIN}/sso/OID/r/kanidm"]'
       OIDC_ORIGIN: /sso/OID/start/kanidm
       OIDC_SHORT_USERNAME: "true"
       OIDC_GROUP: media_users

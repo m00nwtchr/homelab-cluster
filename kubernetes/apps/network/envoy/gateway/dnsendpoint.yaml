@@ -9,6 +9,3 @@ spec:
     - dnsName: ${MAIN_DOMAIN}
       recordType: CNAME
       targets: ["external.${MAIN_DOMAIN}"]
-    - dnsName: ${SECRET_DOMAIN}
-      recordType: CNAME
-      targets: ["external.${MAIN_DOMAIN}"]

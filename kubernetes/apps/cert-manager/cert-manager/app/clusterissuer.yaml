@@ -17,7 +17,7 @@ spec:
               name: cloudflare-dns
               key: CF_API_TOKEN
         selector:
-          dnsZones: ["${SECRET_DOMAIN}", voltkonekt.pl"]
+          dnsZones: ["voltkonekt.pl"]
       - dns01:
           webhook:
             groupName: bunny.aardbol.dev

@@ -73,11 +73,11 @@ spec:
         parentRefs:
           - name: internal
             namespace: network
-        hostnames: ["alertmanager.${SECRET_DOMAIN}"]
+        hostnames: ["alertmanager.${MAIN_DOMAIN}"]
       spec:
         configReloaderExtraArgs:
           enableTCP6: "true"
-        externalURL: https://alertmanager.${SECRET_DOMAIN}
+        externalURL: https://alertmanager.${MAIN_DOMAIN}
         disableNamespaceMatcher: true
 
     vmalert:

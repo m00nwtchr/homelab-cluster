@@ -29,14 +29,14 @@ spec:
               repository: vaultwarden/server
               tag: 1.37.5@sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f
             env:
-              DOMAIN: https://${APP}.${SECRET_DOMAIN}
+              DOMAIN: https://${APP}.${MAIN_DOMAIN}
               TZ: ${TZ}
               SIGNUPS_ALLOWED: false
               INVITATIONS_ALLOWED: false
               WEBSOCKET_ENABLED: true
 
               SMTP_HOST: smtp.migadu.com
-              SMTP_FROM: &email vaultwarden@${SECRET_DOMAIN}
+              SMTP_FROM: &email vaultwarden@${MAIN_DOMAIN}
               SMTP_USERNAME: *email
               SMTP_PASSWORD:
                 valueFrom:
@@ -84,7 +84,7 @@ spec:
 
     route:
       app:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         parentRefs:
           - name: tunnel
             namespace: network

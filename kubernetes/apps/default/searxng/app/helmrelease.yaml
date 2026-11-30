@@ -25,7 +25,7 @@ spec:
               - /usr/local/searxng/.venv/bin/granian
               - searx.webapp:app
             env:
-              SEARXNG_BASE_URL: https://search.${SECRET_DOMAIN}
+              SEARXNG_BASE_URL: https://search.${MAIN_DOMAIN}
               SEARXNG_PORT: &port 8080
             envFrom:
               - secretRef:
@@ -74,7 +74,7 @@ spec:
     route:
       app:
         hostnames:
-          - search.${SECRET_DOMAIN}
+          - search.${MAIN_DOMAIN}
         annotations:
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: Home

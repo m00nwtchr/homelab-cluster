@@ -6,7 +6,7 @@ metadata:
   name: ${APP}
 spec:
   hostnames:
-    - photos.${SECRET_DOMAIN}
+    - photos.${MAIN_DOMAIN}
   parentRefs:
     - name: tunnel
       namespace: network

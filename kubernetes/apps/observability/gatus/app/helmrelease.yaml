@@ -93,8 +93,8 @@ spec:
     route:
       app:
         hostnames:
-          - "{{ .Release.Name }}.${SECRET_DOMAIN}"
-          - "status.${SECRET_DOMAIN}"
+          - "{{ .Release.Name }}.${MAIN_DOMAIN}"
+          - "status.${MAIN_DOMAIN}"
         parentRefs:
           - name: internal
             namespace: network

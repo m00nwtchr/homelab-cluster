@@ -17,5 +17,5 @@ spec:
   usages: ["digital signature"]
   dnsNames:
     [
-      "${OVERRIDE_DOMAIN:=${TLS_SUBDOMAIN:=${SUBDOMAIN:=${APP}}}.${DOMAIN:=${SECRET_DOMAIN}}}",
+      "${OVERRIDE_DOMAIN:=${TLS_SUBDOMAIN:=${SUBDOMAIN:=${APP}}}.${DOMAIN:=${MAIN_DOMAIN}}}",
     ]

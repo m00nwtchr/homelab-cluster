@@ -101,7 +101,7 @@ spec:
     route:
       app:
         hostnames:
-          - "${SUBDOMAIN}.${SECRET_DOMAIN}"
+          - "${SUBDOMAIN}.${MAIN_DOMAIN}"
         parentRefs:
           #          - name: external
           #            namespace: network

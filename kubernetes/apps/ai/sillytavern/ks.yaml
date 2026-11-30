@@ -21,7 +21,6 @@ spec:
     substitute:
       APP: *app
       NAMESPACE: *namespace
-      DOMAIN: "${MAIN_DOMAIN}"
       OIDC_DISPLAY_NAME: "SillyTavern"
       OIDC_SHORT_USERNAME: "true"
     substituteFrom:

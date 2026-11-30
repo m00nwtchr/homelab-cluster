@@ -18,7 +18,6 @@ spec:
     substitute:
       APP: *app
       NAMESPACE: *namespace
-      DOMAIN: ${MAIN_DOMAIN}
       OIDC_DISPLAY_NAME: "Miniflux"
       OIDC_CALLBACK: /oauth2/oidc/callback
       OIDC_SHORT_USERNAME: "true"

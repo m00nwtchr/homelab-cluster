@@ -10,7 +10,7 @@ spec:
     port: ${PORT:=80}
   rules:
     - hosts:
-        ["${OVERRIDE_DOMAIN:=${SUBDOMAIN:=${APP}}.${DOMAIN:=${SECRET_DOMAIN}}}"]
+        ["${OVERRIDE_DOMAIN:=${SUBDOMAIN:=${APP}}.${DOMAIN:=${MAIN_DOMAIN}}}"]
   scalingMetric:
     concurrency:
       targetValue: 100

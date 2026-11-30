@@ -13,4 +13,4 @@ namespaces:
   aliases: []
   rooms: []
 heisenbridge:
-  media_url: "https://matrix.${SECRET_DOMAIN}"
+  media_url: "https://matrix.${MAIN_DOMAIN}"

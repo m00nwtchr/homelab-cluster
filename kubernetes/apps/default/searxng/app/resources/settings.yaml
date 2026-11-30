@@ -27,7 +27,7 @@ search:
     - json
 
 general:
-  instance_name: ${SECRET_DOMAIN} Search
+  instance_name: ${MAIN_DOMAIN} Search
 
 ui:
   default_theme: simple

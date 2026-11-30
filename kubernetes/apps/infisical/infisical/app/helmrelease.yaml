@@ -65,7 +65,7 @@ spec:
         - name: REDIS_URL
           value: redis://localhost:6379
         - name: SITE_URL
-          value: "https://infisical.${SECRET_DOMAIN}"
+          value: "https://infisical.${MAIN_DOMAIN}"
         - name: ALLOW_INTERNAL_IP_CONNECTIONS
           value: "true"
 

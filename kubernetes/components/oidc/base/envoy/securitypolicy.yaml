@@ -16,7 +16,7 @@ spec:
     clientID: *app
     clientSecret:
       name: "kanidm-${APP}-oidc"
-    redirectURL: "https://${SUBDOMAIN:=${APP}}.${DOMAIN:=${SECRET_DOMAIN}}/oauth2/callback"
+    redirectURL: "https://${SUBDOMAIN:=${APP}}.${DOMAIN:=${MAIN_DOMAIN}}/oauth2/callback"
     logoutPath: "/oauth2/logout"
     scopes:
       - openid

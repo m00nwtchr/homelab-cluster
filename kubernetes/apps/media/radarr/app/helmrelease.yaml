@@ -87,7 +87,7 @@ spec:
     route:
       app:
         forceRename: *app
-        hostnames: [&host "{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: [&host "{{ .Release.Name }}.${MAIN_DOMAIN}"]
         annotations:
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: Media

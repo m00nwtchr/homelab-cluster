@@ -1,7 +1,7 @@
 # Socket address to listen on
 listen = "[::]:8080"
-allowed-hosts = ["attic.${SECRET_DOMAIN}"]
-api-endpoint = "https://attic.${SECRET_DOMAIN}/"
+allowed-hosts = ["attic.${MAIN_DOMAIN}"]
+api-endpoint = "https://attic.${MAIN_DOMAIN}/"
 
 # The maximum size of the upload info JSON, in bytes.
 #max-nar-info-size = 1048576 # 1 MiB

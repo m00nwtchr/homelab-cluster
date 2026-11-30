@@ -29,7 +29,7 @@ spec:
             env:
               TZ: "${TZ}"
               CRON_MIN: 18,48
-              DOMAIN: "https://${APP}.svc.${SECRET_DOMAIN}"
+              DOMAIN: "https://${APP}.svc.${MAIN_DOMAIN}"
               OIDC_ENABLED: 1
               OIDC_PROVIDER_METADATA_URL: https://idm.${MAIN_DOMAIN}/oauth2/openid/${APP}/.well-known/openid-configuration
               OIDC_CLIENT_ID: *app
@@ -60,7 +60,7 @@ spec:
 
     route:
       app:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         annotations:
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: Home

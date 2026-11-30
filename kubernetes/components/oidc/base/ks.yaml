@@ -18,7 +18,7 @@ spec:
       APP: *app
       NAMESPACE: ${NAMESPACE}
       SUBDOMAIN: ${SUBDOMAIN:=${APP}}
-      DOMAIN: ${q:="}${DOMAIN:=}${q:="}
+      DOMAIN: ${q:="}${DOMAIN:=${MAIN_DOMAIN}}${q:="}
 
       PUBLIC: ${q:="}${OIDC_PUBLIC_CLIENT:=false}${q:="}
       DISPLAY_NAME: ${OIDC_DISPLAY_NAME:=${NAME:=${APP}}}

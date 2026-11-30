@@ -77,7 +77,7 @@ spec:
           strategy: Recreate
 
           labels:
-            m00nlit.dev/no-dragonfly-stunnel: "true"
+            naktis.eu/no-dragonfly-stunnel: "true"
 
           containers:
             main:
