@@ -3,11 +3,11 @@
 apiVersion: keda.sh/v1alpha1
 kind: TriggerAuthentication
 metadata:
-  name: forgejo-runner-creds
+  name: &name forgejo-runner
 spec:
   secretTargetRef:
     - parameter: token
-      name: forgejo-keda-secret
+      name: *name
       key: SCALER_TOKEN
 ---
 # yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/keda.sh/scaledobject_v1alpha1.json
@@ -30,4 +30,4 @@ spec:
         global: "true"
         labels: "ubuntu-latest"
       authenticationRef:
-        name: forgejo-runner-creds
+        name: *name

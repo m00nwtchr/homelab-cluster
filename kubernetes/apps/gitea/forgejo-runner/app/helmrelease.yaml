@@ -61,6 +61,7 @@ spec:
                   echo "Runner already registered, skipping.";
                 fi
             env:
+              RUNNER_NAME: *app
               FORGEJO_INSTANCE_URL: https://git.${MAIN_DOMAIN}
               LABELS: "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-latest"
             envFrom:
