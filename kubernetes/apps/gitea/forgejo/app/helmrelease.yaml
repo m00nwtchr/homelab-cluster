@@ -163,8 +163,6 @@ spec:
           value: /var/run/secrets/postgresql/tls.crt
         - name: PGSSLKEY
           value: /var/run/secrets/postgresql/tls.key
-        - name: INFISICAL_SERVER_URL
-          value: https://infisical.${MAIN_DOMAIN}
 
     service:
       ssh:
@@ -273,8 +271,11 @@ spec:
                     initContainers:
                       - name: gnupg-pkcs11-scd
                         restartPolicy: Always
-                        image: ghcr.io/m00nwtchr/gnupg-pkcs11-scd:rolling
+                        image: ghcr.io/m00nwtchr/gnupg-pkcs11-scd:0.10.0-2@sha256:6d8a71a553c5eea43355de10854269b893004c72a7c652de92c9f633456f42dc
                         imagePullPolicy: IfNotPresent
+                        env:
+                          - name: INFISICAL_SERVER_URL
+                            value: https://infisical.${MAIN_DOMAIN}
                         envFrom:
                           - secretRef:
                               name: forgejo-secret
@@ -295,11 +296,11 @@ spec:
                         emptyDir: {}
                       - name: scdaemon-shim
                         image:
-                          reference: ghcr.io/m00nwtchr/scdaemon-shim:rolling
+                          reference: ghcr.io/m00nwtchr/scdaemon-shim:0.1.0@sha256:1769871b3c5602786f8b346c6c937b63ef8855035b9a9eab4d50fa13cbadca65
                           pullPolicy: IfNotPresent
                       - name: infisical-pkcs11
                         image:
-                          reference: ghcr.io/m00nwtchr/infisical-pkcs11-provider:0.0.4
+                          reference: ghcr.io/m00nwtchr/infisical-pkcs11-provider:0.0.5@sha256:4be23c044107c6d693bf2a84e45aeca88bcfc78067d1d8cafd0ba725e5ddaf1c
                           pullPolicy: IfNotPresent
                       - name: gnupg-config
                         configMap:
@@ -338,7 +339,7 @@ spec:
                     initContainers:
                       - name: dragonfly-tunnel
                         restartPolicy: Always
-                        image: ghcr.io/m00nwtchr/dfguard:rolling
+                        image: ghcr.io/m00nwtchr/dfguard:rolling@sha256:a3483e958aeb8b97f9a49a774813eba58991a0f28a563f17eeddd86f86714e1e
                         args: ["tunnel"]
                         env:
                           - name: DFGUARD_TUNNEL_CERT
