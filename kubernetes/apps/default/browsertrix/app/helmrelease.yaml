@@ -114,7 +114,6 @@ spec:
                   --profile "$PROFILE" \
                   --collection "$COLLECTION" \
                   --workers 2 \
-                  --generateWACZ \
                   --text to-pages \
                   --saveState always \
                   --saveStateInterval 900 \
