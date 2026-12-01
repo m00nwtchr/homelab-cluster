@@ -66,7 +66,7 @@ spec:
               LABELS: "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-latest"
             envFrom:
               - secretRef:
-                  name: forgejo-runner-secret
+                  name: *app
         containers:
           daemon:
             image:
