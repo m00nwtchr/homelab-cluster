@@ -45,6 +45,12 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/external-secrets/external-secrets/config
   prune: true
+  postBuild:
+    substitute:
+      APP: *app
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
   retryInterval: 2m
   sourceRef:
     kind: GitRepository
