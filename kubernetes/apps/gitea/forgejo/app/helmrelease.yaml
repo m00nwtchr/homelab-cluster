@@ -118,8 +118,8 @@ spec:
           TYPE: redis
           CONN_STR: redis://localhost:6379?pool_size=100&idle_timeout=180s
         session:
-          PROVIDER: redis
-          PROVIDER_CONFIG: redis://localhost:6379?pool_size=100&idle_timeout=180s
+          PROVIDER: memory
+          # PROVIDER_CONFIG: redis://localhost:6379?pool_size=100&idle_timeout=180s
         cache:
           ENABLED: true
           ADAPTER: memory
