@@ -148,6 +148,10 @@ spec:
                 echo "Starting Browsertrix..."
                 exec /docker-entrypoint.sh crawl "$@"
 
+            resources:
+              requests:
+                memory: 2Gi
+
     service:
       profile:
         controller: profile
