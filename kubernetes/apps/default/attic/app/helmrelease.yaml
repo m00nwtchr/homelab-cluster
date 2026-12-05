@@ -42,6 +42,8 @@ spec:
             envFrom:
               - secretRef:
                   name: *app
+              - secretRef:
+                  name: "garage-{{ .Release.Name }}"
     #            probes:
     #              liveness:
     #                enabled: true

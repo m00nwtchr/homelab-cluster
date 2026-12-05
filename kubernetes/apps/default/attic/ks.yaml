@@ -11,13 +11,15 @@ spec:
       app.kubernetes.io/name: *app
   components:
     - ../../../../components/database
-    - ../../../../components/gatus/external
+    - ../../../../components/s3
   interval: 1h
   path: ./kubernetes/apps/default/attic/app
   postBuild:
     substitute:
       APP: *app
       NAMESPACE: *namespace
+      S3_ID_KEY: AWS_ACCESS_KEY_ID
+      S3_SECRET_KEY: AWS_SECRET_ACCESS_KEY
     substituteFrom:
       - name: cluster-secrets
         kind: Secret
