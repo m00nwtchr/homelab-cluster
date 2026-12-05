@@ -27,6 +27,10 @@ spec:
               repository: ghcr.io/zhaofengli/attic
               tag: main@sha256:18574aba70fc89d2b695273fbe2e7b2f8ad7e8e786b4cc535124fbe14bada1d0
 
+            args:
+              - "-f"
+              - "/etc/attic/server.toml"
+
             resources:
               requests:
                 cpu: 10m
@@ -89,5 +93,5 @@ spec:
         type: configMap
         name: attic-configmap
         globalMounts:
-          - path: /var/empty/.config/attic/server.toml
+          - path: /etc/attic/server.toml
             subPath: server.toml
