@@ -86,7 +86,8 @@ spec:
               - identifier: app
                 port: 80
             timeouts:
-              request: "300s"
+              request: "0s"
+              backendRequest: "0s"
 
     persistence:
       config:
