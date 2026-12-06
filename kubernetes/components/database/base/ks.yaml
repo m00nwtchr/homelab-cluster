@@ -26,6 +26,8 @@ spec:
       namespace: *namespace
       kind: Database
       apiVersion: postgresql.cnpg.io/v1
+  # Preserve live CNPG resources when this compatibility Kustomization is removed.
+  deletionPolicy: Orphan
   prune: true
   retryInterval: 2m
   sourceRef:

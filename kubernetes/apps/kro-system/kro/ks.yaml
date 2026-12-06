@@ -19,3 +19,29 @@ spec:
     name: flux-system
     namespace: flux-system
   wait: false
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kro-database
+  namespace: kro-system
+spec:
+  dependsOn:
+    - name: kro
+    - name: cnpg
+      namespace: cnpg-system
+  interval: 1h
+  retryInterval: 2m
+  path: ./kubernetes/apps/kro-system/kro/database
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  healthChecks:
+    - apiVersion: kro.run/v1alpha1
+      kind: ResourceGraphDefinition
+      name: postgresdatabase
+  timeout: 5m
+  wait: false
