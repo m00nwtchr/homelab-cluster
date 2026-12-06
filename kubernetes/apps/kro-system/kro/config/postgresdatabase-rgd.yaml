@@ -76,5 +76,5 @@ spec:
           annotations:
             kustomize.toolkit.fluxcd.io/prune: disabled
         type: Opaque
-        data:
-          url: ${base64.encode(bytes("postgresql://" + schema.spec.owner + "@pooler-rw.postgres.svc:5432/" + schema.metadata.name + "?sslmode=verify-full&sslcert=/var/run/secrets/postgresql/tls.crt&sslkey=/var/run/secrets/postgresql/tls.key&sslrootcert=/var/run/secrets/root-ca/ca.crt"))}
+        stringData:
+          url: postgresql://${schema.spec.owner}@pooler-rw.postgres.svc:5432/${schema.metadata.name}?sslmode=verify-full&sslcert=/var/run/secrets/postgresql/tls.crt&sslkey=/var/run/secrets/postgresql/tls.key&sslrootcert=/var/run/secrets/root-ca/ca.crt
