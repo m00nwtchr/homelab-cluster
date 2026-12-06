@@ -187,6 +187,11 @@ spec:
       vmScrape:
         spec:
           relabelConfigs:
+            - action: drop
+              sourceLabels:
+                - __meta_kubernetes_node_name
+                - __metrics_path__
+              regex: 'm00nsrv;/metrics'
             # This is the same as the chart default, but it explicitly excludes NFD node labels,
             # and talos extension labels, and some others. These don't really provide any value,
             # and they cause cardinality to explode.
@@ -207,7 +212,7 @@ spec:
       enabled: true
 
     kubeControllerManager:
-      enabled: true
+      enabled: false
       service:
         selector:
           k8s-app: cilium
