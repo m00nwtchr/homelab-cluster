@@ -44,8 +44,8 @@ spec:
                     name: "{{ .Release.Name }}-postgres"
                     key: url
             envFrom:
-              # - secretRef:
-              #     name: *app
+              - secretRef:
+                  name: *app
               - secretRef:
                   name: "garage-{{ .Release.Name }}"
     #            probes:

@@ -12,6 +12,7 @@ spec:
   components:
     - ../../../../components/database
     - ../../../../components/s3
+    - ../../../../components/secret
   interval: 1h
   path: ./kubernetes/apps/default/attic/app
   postBuild:
