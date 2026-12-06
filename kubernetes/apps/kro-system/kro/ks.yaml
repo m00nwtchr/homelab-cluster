@@ -24,16 +24,14 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: kro-database
-  namespace: kro-system
+  name: kro-config
 spec:
+  components: []
   dependsOn:
     - name: kro
-    - name: cnpg
-      namespace: cnpg-system
   interval: 1h
   retryInterval: 2m
-  path: ./kubernetes/apps/kro-system/kro/database
+  path: ./kubernetes/apps/kro-system/kro/config
   prune: true
   sourceRef:
     kind: GitRepository

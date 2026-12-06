@@ -21,7 +21,7 @@ spec:
         schema: string
     spec:
       owner: 'string | default="${schema.metadata.name}" immutable=true'
-      extensions: '[]Extension | default=[]'
+      extensions: "[]Extension | default=[]"
   resources:
     - id: role
       readyWhen:
