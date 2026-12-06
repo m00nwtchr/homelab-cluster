@@ -3,6 +3,8 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: DatabaseRole
 metadata:
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
   name: postgres-${OWNER}
   namespace: postgres
 spec:
