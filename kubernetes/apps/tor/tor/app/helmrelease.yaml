@@ -26,8 +26,11 @@ spec:
     - kustomize:
         patches:
           - patch: |
+              - op: test
+                path: /spec/template/spec/containers/0/args/2
+                value: "--host"
               - op: replace
-                path: /spec/template/spec/containers/0/args/7
+                path: /spec/template/spec/containers/0/args/3
                 value: "[::]"
             target:
               kind: Deployment
