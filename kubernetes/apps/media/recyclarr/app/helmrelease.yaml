@@ -54,13 +54,13 @@ spec:
               SONARR_API_KEY:
                 valueFrom:
                   secretKeyRef:
-                    name: sonarr-secret
-                    key: api_key
+                    name: sonarr
+                    key: SONARR__AUTH__APIKEY
               RADARR_API_KEY:
                 valueFrom:
                   secretKeyRef:
-                    name: radarr-secret
-                    key: api_key
+                    name: radarr
+                    key: RADARR__AUTH__APIKEY
             args: ["sync", "-c", "/recyclarr.yaml"]
             securityContext:
               allowPrivilegeEscalation: false
