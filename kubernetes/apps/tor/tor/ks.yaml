@@ -46,7 +46,7 @@ spec:
   healthChecks:
     - apiVersion: tor.agabani.co.uk/v1
       kind: TorProxy
-      name: *app
+      name: proxy
       namespace: *namespace
   interval: 1h
   path: ./kubernetes/apps/tor/tor/proxy
