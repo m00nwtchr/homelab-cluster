@@ -44,8 +44,8 @@ spec:
     - name: tor-operator
       namespace: tor
   healthChecks:
-    - apiVersion: tor.k8s.torproject.org/v1alpha2
-      kind: Tor
+    - apiVersion: tor.agabani.co.uk/v1
+      kind: TorProxy
       name: *app
       namespace: *namespace
   interval: 1h
