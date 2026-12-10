@@ -25,7 +25,7 @@ spec:
       APP: *app
       NAMESPACE: *namespace
       SUBDOMAIN: cloud
-
+      KOPIUR_CAPACITY: 10Gi
       OIDC_PUBLIC_CLIENT: "true"
       OIDC_DISPLAY_NAME: "OpenCloud"
       OIDC_CALLBACK: /oidc-callback.html
