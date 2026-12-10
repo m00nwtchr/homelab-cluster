@@ -36,7 +36,7 @@ spec:
     adoption: Ignore
   moverDefaults:
     cache:
-      capacity: 2Gi
+      capacity: 5Gi
       mode: Ephemeral
       storageClassName: zfs-spark
     podSecurityContext:
@@ -106,7 +106,7 @@ spec:
           memory: 2Gi
   moverDefaults:
     cache:
-      capacity: 2Gi
+      capacity: 5Gi
       mode: Ephemeral
       storageClassName: zfs-spark
     podSecurityContext:

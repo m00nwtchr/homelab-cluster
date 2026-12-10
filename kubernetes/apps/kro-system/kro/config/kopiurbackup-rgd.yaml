@@ -15,7 +15,7 @@ spec:
       scope: string | enum="local,remote,both" default="both"
       create: boolean | default=true
       copyMethod: string | enum="Snapshot,Direct" default="Snapshot"
-      remoteDeepVerify: boolean | default=true
+      remoteDeepVerify: boolean | default=false
       pvcName: "string | default=${schema.metadata.name}"
       capacity: string | default="5Gi"
       storageClass: string | default=""
@@ -142,7 +142,7 @@ spec:
           sources:
             - pvc: { name: "${schema.spec.pvcName}" }
           verification:
-            # deep: '${schema.spec.remoteDeepVerify ? {"capacity": schema.spec.capacity, "schedule": {"cron": "H 5 1 * *"}} : {}}'
+            deep: '${schema.spec.remoteDeepVerify ? {"capacity": schema.spec.capacity, "schedule": {"cron": "H 5 1 * *"}} : omit()}'
             quick:
               schedule: { cron: "H 3 * * *" }
           volumeSnapshotClassName: ${schema.spec.snapshotClass}
