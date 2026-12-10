@@ -3,8 +3,8 @@ apiVersion: v1
 kind: Service
 metadata:
   annotations:
-    external-dns.alpha.kubernetes.io/hostname: turn.naktis.eu
-    external-dns.alpha.kubernetes.io/target: external.naktis.eu
+    external-dns.alpha.kubernetes.io/hostname: turn.${MAIN_DOMAIN}
+    external-dns.alpha.kubernetes.io/target: external.${MAIN_DOMAIN}
     stunner.l7mp.io/enable-mixed-protocol-lb: "true"
     stunner.l7mp.io/managed-annotations: external-dns.alpha.kubernetes.io/hostname,external-dns.alpha.kubernetes.io/target
     stunner.l7mp.io/related-gateway-name: network/stunner

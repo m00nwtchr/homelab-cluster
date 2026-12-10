@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/source.toolkit.fluxcd.io/ocirepository_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/source.toolkit.fluxcd.io/ocirepository_v1.json
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
@@ -18,7 +18,7 @@ spec:
       - issuer: "^https://token.actions.githubusercontent.com$"
         subject: "^https://github.com/k8s-gateway/k8s_gateway.*$"
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -30,7 +30,7 @@ spec:
     name: *app
   values:
     fullnameOverride: *app
-    domain: "${SECRET_DOMAIN} ${MAIN_DOMAIN}"
+    domain: "${MAIN_DOMAIN}"
     ttl: 1
     service:
       type: ClusterIP
@@ -50,10 +50,6 @@ spec:
       # Serves a /metrics endpoint on :9153, required for serviceMonitor
       - name: prometheus
         parameters: 0.0.0.0:9153
-      - name: forward
-        parameters: ${SECRET_DOMAIN} tls://1.1.1.1 tls://1.0.0.1 tls://2606:4700:4700::1111 tls://2606:4700:4700::1001
-        configBlock: |-
-          tls_servername one.one.one.one
       - name: forward
         parameters: ${MAIN_DOMAIN} tls://1.1.1.1 tls://1.0.0.1 tls://2606:4700:4700::1111 tls://2606:4700:4700::1001
         configBlock: |-

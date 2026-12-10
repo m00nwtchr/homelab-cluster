@@ -148,7 +148,7 @@ spec:
     route:
       app:
         hostnames:
-          - "{{ .Release.Name }}.${SECRET_DOMAIN}"
+          - "{{ .Release.Name }}.${MAIN_DOMAIN}"
         parentRefs:
           - name: internal
             namespace: network

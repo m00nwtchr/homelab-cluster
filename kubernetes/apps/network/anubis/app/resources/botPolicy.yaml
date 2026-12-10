@@ -3,7 +3,7 @@ bots:
   - name: allow-anubis
     action: ALLOW
     headers_regex:
-      Host: ^anubis.${SECRET_DOMAIN}$
+      Host: ^anubis.${MAIN_DOMAIN}$
   - name: asd
     action: CHALLENGE
     path_regex: ^.*

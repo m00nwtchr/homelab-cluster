@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/toolhive.stacklok.dev/virtualmcpserver_v1alpha1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/toolhive.stacklok.dev/virtualmcpserver_v1alpha1.json
 apiVersion: toolhive.stacklok.dev/v1alpha1
 kind: VirtualMCPServer
 metadata:
@@ -64,12 +64,12 @@ spec:
     type: oidc
     oidcConfigRef:
       audience: https://mcp.${MAIN_DOMAIN}/mcp
-      resourceUrl: https://mcp.naktis.eu/mcp
+      resourceUrl: https://mcp.${MAIN_DOMAIN}/mcp
       name: toolhive-oidc
   outgoingAuth:
     source: discovered
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/toolhive.stacklok.dev/mcpoidcconfig_v1beta1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/toolhive.stacklok.dev/mcpoidcconfig_v1beta1.json
 apiVersion: toolhive.stacklok.dev/v1beta1
 kind: MCPOIDCConfig
 metadata:

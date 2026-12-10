@@ -8,7 +8,7 @@
 #   blocks:
 #     - cidr: 2a02:a313:43e4:7080::7dc5/128
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/cilium.io/ciliumloadbalancerippool_v2alpha1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/cilium.io/ciliumloadbalancerippool_v2alpha1.json
 apiVersion: cilium.io/v2alpha1
 kind: CiliumLoadBalancerIPPool
 metadata:
@@ -18,7 +18,7 @@ spec:
     - cidr: fd42:78a5:2c09::200/120
     - cidr: 192.168.0.192/26
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/cilium.io/ciliumloadbalancerippool_v2alpha1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/cilium.io/ciliumloadbalancerippool_v2alpha1.json
 apiVersion: cilium.io/v2alpha1
 kind: CiliumLoadBalancerIPPool
 metadata:
@@ -31,7 +31,7 @@ spec:
     matchLabels:
       io.kubernetes.service.namespace: dns
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/cilium.io/ciliuml2announcementpolicy_v2alpha1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/cilium.io/ciliuml2announcementpolicy_v2alpha1.json
 apiVersion: cilium.io/v2alpha1
 kind: CiliumL2AnnouncementPolicy
 metadata:

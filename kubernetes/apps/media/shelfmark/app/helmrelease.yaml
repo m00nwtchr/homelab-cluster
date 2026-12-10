@@ -94,7 +94,7 @@ spec:
     route:
       app:
         hostnames:
-          - shelfmark.${SECRET_DOMAIN}
+          - shelfmark.${MAIN_DOMAIN}
         parentRefs:
           - name: internal
             namespace: network

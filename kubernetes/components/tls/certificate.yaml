@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/cert-manager.io/certificate_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/cert-manager.io/certificate_v1.json
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -17,5 +17,5 @@ spec:
   usages: ["digital signature"]
   dnsNames:
     [
-      "${OVERRIDE_DOMAIN:=${TLS_SUBDOMAIN:=${SUBDOMAIN:=${APP}}}.${DOMAIN:=${SECRET_DOMAIN}}}",
+      "${OVERRIDE_DOMAIN:=${TLS_SUBDOMAIN:=${SUBDOMAIN:=${APP}}}.${DOMAIN:=${MAIN_DOMAIN}}}",
     ]

@@ -7,7 +7,7 @@
 			"workspace": "hermes",
 			"userPeerAliases": {
 				"302379230308859905": "m00n",
-				"@m00n:naktis.eu": "m00n"
+				"@m00n:${MAIN_DOMAIN}": "m00n"
 			}
 		}
 	},

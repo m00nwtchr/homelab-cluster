@@ -48,7 +48,7 @@ spec:
 
       jwt:
         labels:
-          m00nlit.dev/no-dragonfly-stunnel: "true"
+          naktis.eu/no-dragonfly-stunnel: "true"
 
         annotations:
           reloader.stakater.com/auto: "true"

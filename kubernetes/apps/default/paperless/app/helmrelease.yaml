@@ -35,7 +35,7 @@ spec:
               PGSSLKEY: /var/run/secrets/postgresql/tls.key
               PGSSLMODE: verify-full
 
-              PAPERLESS_URL: https://{{ .Release.Name }}.${SECRET_DOMAIN}
+              PAPERLESS_URL: https://{{ .Release.Name }}.${MAIN_DOMAIN}
               PAPERLESS_ENABLE_HTTP_REMOTE_USER: "true"
 
               PAPERLESS_OCR_LANGUAGE: pol+eng
@@ -97,7 +97,7 @@ spec:
 
     route:
       app:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         annotations:
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: Home

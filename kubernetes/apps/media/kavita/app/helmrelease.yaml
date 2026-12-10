@@ -40,7 +40,7 @@ spec:
 
     route:
       app:
-        hostnames: ["kavita.${SECRET_DOMAIN}"]
+        hostnames: ["kavita.${MAIN_DOMAIN}"]
         parentRefs:
           - name: external
             namespace: network

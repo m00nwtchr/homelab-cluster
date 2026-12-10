@@ -37,7 +37,7 @@ spec:
           #         secretKeyRef:
           #           name: "kanidm-{{ .Release.Name }}-oidc"
           #           key: client-secret
-          #     ACTUAL_OPENID_SERVER_HOSTNAME: "https://{{ .Release.Name }}.${SECRET_DOMAIN}"
+          #     ACTUAL_OPENID_SERVER_HOSTNAME: "https://{{ .Release.Name }}.${MAIN_DOMAIN}"
           #     ACTUAL_OPENID_ENFORCE: "false"
           #     ACTUAL_TOKEN_EXPIRATION: "openid-provider"
           #     ACTUAL_USER_CREATION_MODE: "login"
@@ -54,7 +54,7 @@ spec:
               #     secretKeyRef:
               #       name: "kanidm-{{ .Release.Name }}-oidc"
               #       key: client-secret
-              # ACTUAL_OPENID_SERVER_HOSTNAME: "https://{{ .Release.Name }}.${SECRET_DOMAIN}"
+              # ACTUAL_OPENID_SERVER_HOSTNAME: "https://{{ .Release.Name }}.${MAIN_DOMAIN}"
               # ACTUAL_OPENID_ENFORCE: "false"
               # ACTUAL_TOKEN_EXPIRATION: "openid-provider"
               # ACTUAL_USER_CREATION_MODE: "login"
@@ -100,7 +100,7 @@ spec:
 
     route:
       app:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         parentRefs:
           - name: internal
             namespace: network

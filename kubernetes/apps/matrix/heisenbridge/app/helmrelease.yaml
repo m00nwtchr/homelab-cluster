@@ -23,7 +23,7 @@ spec:
               - "-c=/etc/config.yaml"
               - "-l=::"
               - "-p=9898"
-              - "https://matrix.${SECRET_DOMAIN}"
+              - "https://matrix.${MAIN_DOMAIN}"
             resources:
               requests:
                 cpu: 10m
@@ -42,7 +42,7 @@ spec:
 
     route:
       app:
-        hostnames: ["matrix.${SECRET_DOMAIN}"]
+        hostnames: ["matrix.${MAIN_DOMAIN}"]
         parentRefs:
           - name: tunnel
             namespace: network

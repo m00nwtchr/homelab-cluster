@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/grafana.integreatly.org/grafana_v1beta1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/grafana.integreatly.org/grafana_v1beta1.json
 apiVersion: grafana.integreatly.org/v1beta1
 kind: Grafana
 metadata:
@@ -46,7 +46,7 @@ spec:
       angular_support_enabled: "true"
     server:
       enable_gzip: "true"
-      root_url: https://grafana.${SECRET_DOMAIN}
+      root_url: https://grafana.${MAIN_DOMAIN}
   deployment:
     spec:
       strategy:
@@ -106,7 +106,7 @@ spec:
                 name: root-ca
   httpRoute:
     spec:
-      hostnames: ["grafana.${SECRET_DOMAIN}"]
+      hostnames: ["grafana.${MAIN_DOMAIN}"]
       parentRefs:
         - name: internal
           namespace: network

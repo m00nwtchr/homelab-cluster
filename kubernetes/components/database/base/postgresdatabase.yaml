@@ -1,0 +1,8 @@
+---
+apiVersion: kro.run/v1alpha1
+kind: PostgresDatabase
+metadata:
+  name: ${APP}
+spec:
+  owner: ${DATABASE_OWNER:=${APP}}
+  extensions: ${DATABASE_EXTENSIONS:=[]}

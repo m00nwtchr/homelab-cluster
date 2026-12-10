@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/toolhive.stacklok.dev/mcpserver_v1alpha1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/toolhive.stacklok.dev/mcpserver_v1alpha1.json
 apiVersion: toolhive.stacklok.dev/v1alpha1
 kind: MCPServer
 metadata:
@@ -11,7 +11,7 @@ spec:
     name: mcp-tools
   env:
     - name: FOUNDRY_CHRONICLE_HOSTNAME
-      value: foundryvtt.naktis.eu
+      value: foundryvtt.${MAIN_DOMAIN}
     - name: FOUNDRY_CHRONICLE_USERNAME
       value: MCP
   secrets:
@@ -47,7 +47,7 @@ spec:
   #     cpu: 10m
   #     memory: 100Mi
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/external-secrets.io/externalsecret_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/external-secrets.io/externalsecret_v1.json
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:

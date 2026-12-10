@@ -8,13 +8,13 @@ endpoints:
       hide-hostname: true
       hide-url: true
     dns:
-      query-name: "${DOMAIN:=${SUBDOMAIN:=${APP}}.${SECRET_DOMAIN}}"
+      query-name: "${DOMAIN:=${SUBDOMAIN:=${APP}}.${MAIN_DOMAIN}}"
       query-type: AAAA
     conditions:
       - len([BODY]) == 0
   - name: "${APP}"
     group: internal
-    url: "https://${DOMAIN:=${SUBDOMAIN:=${APP}}.${SECRET_DOMAIN}}${GATUS_PATH:=/}"
+    url: "https://${DOMAIN:=${SUBDOMAIN:=${APP}}.${MAIN_DOMAIN}}${GATUS_PATH:=/}"
     interval: 1m
     ui:
       hide-hostname: true

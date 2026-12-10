@@ -96,7 +96,7 @@ spec:
       filter:
         pod: *node-pod
         labels: &labels
-          m00nlit.dev/no-dragonfly-stunnel: "true"
+          naktis.eu/no-dragonfly-stunnel: "true"
         containers:
           app:
             <<: *container
@@ -190,7 +190,7 @@ spec:
     route:
       websub:
         hostnames:
-          - "{{ .Release.Name }}.${SECRET_DOMAIN}"
+          - "{{ .Release.Name }}.${MAIN_DOMAIN}"
         parentRefs:
           - name: external
             namespace: network

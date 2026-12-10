@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/source.toolkit.fluxcd.io/ocirepository_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/source.toolkit.fluxcd.io/ocirepository_v1.json
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
@@ -13,7 +13,7 @@ spec:
     tag: 5.24.0
   url: oci://ghcr.io/grafana/helm-charts/grafana-operator
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -55,7 +55,7 @@ spec:
 # #      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: natel-discrete-panel,pr0ps-trackmap-panel,panodata-map-panel
 #       GF_SECURITY_ANGULAR_SUPPORT_ENABLED: true
 #       GF_PANELS_DISABLE_SANITIZE_HTML: true
-#       GF_SERVER_ROOT_URL: https://grafana.${SECRET_DOMAIN}
+#       GF_SERVER_ROOT_URL: https://grafana.${MAIN_DOMAIN}
 #     grafana.ini:
 #       analytics:
 #         check_for_updates: false
@@ -162,7 +162,7 @@ spec:
 #     route:
 #       main:
 #         enabled: true
-#         hostnames: [ "grafana.${SECRET_DOMAIN}" ]
+#         hostnames: [ "grafana.${MAIN_DOMAIN}" ]
 #         parentRefs:
 #           - name: internal
 #             namespace: network

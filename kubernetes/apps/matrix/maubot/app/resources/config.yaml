@@ -48,7 +48,7 @@ server:
   hostname: "::"
   port: 29316
   # Public base URL where the server is visible.
-  public_url: https://${APP}.svc.${SECRET_DOMAIN}
+  public_url: https://${APP}.svc.${MAIN_DOMAIN}
   # The base path for the UI.
   ui_base_path: /
   # The base path for plugin endpoints. The instance ID will be appended directly.
@@ -64,7 +64,7 @@ server:
 # clients in the management UI, since you can also just type the homeserver URL
 # into the box there.
 homeservers:
-  ${SECRET_DOMAIN}:
+  ${MAIN_DOMAIN}:
     # Client-server API URL
     url: http://continuwuity.matrix.svc
     # registration_shared_secret from synapse config

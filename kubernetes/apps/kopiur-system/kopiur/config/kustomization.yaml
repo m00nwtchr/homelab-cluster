@@ -6,7 +6,6 @@ resources:
   - ./clusterrepository.yaml
   - ./externalsecret.yaml
   - ./httproute.yaml
-  - ./kopiurbackup-rgd.yaml
 patches:
   - target:
       group: garage.rajsingh.info

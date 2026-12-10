@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/source.toolkit.fluxcd.io/ocirepository_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/source.toolkit.fluxcd.io/ocirepository_v1.json
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
@@ -18,7 +18,7 @@ spec:
       - issuer: "^https://token.actions.githubusercontent.com$"
         subject: "^https://github.com/coredns/helm.*$"
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -96,12 +96,12 @@ spec:
           - name: rewrite
             parameters: stop
             configBlock: |-
-              name exact git.${SECRET_DOMAIN}. internal.network.svc.cluster.local.
+              name exact git.${MAIN_DOMAIN}. internal.network.svc.cluster.local.
 
           - name: rewrite
             parameters: stop
             configBlock: |-
-              name regex ^git\.${SECRET_DOMAIN//./\\.}\..*\.cluster\.local\.$ internal.network.svc.cluster.local.
+              name regex ^git\.${MAIN_DOMAIN//./\\.}\..*\.cluster\.local\.$ internal.network.svc.cluster.local.
               answer auto
 
           - name: rewrite
@@ -118,12 +118,12 @@ spec:
           - name: rewrite
             parameters: stop
             configBlock: |-
-              name exact infisical.${SECRET_DOMAIN}. internal.network.svc.cluster.local.
+              name exact infisical.${MAIN_DOMAIN}. internal.network.svc.cluster.local.
 
           - name: rewrite
             parameters: stop
             configBlock: |-
-              name regex ^infisical\.${SECRET_DOMAIN//./\\.}\..*\.cluster\.local\.$ internal.network.svc.cluster.local.
+              name regex ^infisical\.${MAIN_DOMAIN//./\\.}\..*\.cluster\.local\.$ internal.network.svc.cluster.local.
               answer auto
 
           - name: rewrite

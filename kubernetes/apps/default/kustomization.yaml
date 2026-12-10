@@ -5,7 +5,7 @@ kind: Kustomization
 resources:
   # - ./actual/ks.yaml
   # - ./anubis/ks.yaml
-  # - ./attic/ks.yaml
+  - ./attic/ks.yaml
   - ./atuin/ks.yaml
   # - ./baikal/ks.yaml
   - ./browsertrix/ks.yaml

@@ -1,0 +1,80 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kro.run/resourcegraphdefinition_v1alpha1.json
+apiVersion: kro.run/v1alpha1
+kind: ResourceGraphDefinition
+metadata:
+  name: postgresdatabase
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+    # Removing the RGD/CRD is a separate, deliberate operation.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  schema:
+    apiVersion: v1alpha1
+    kind: PostgresDatabase
+    scope: Namespaced
+    types:
+      Extension:
+        name: string | required=true
+        ensure: string | enum="present,absent" default="present"
+        version: string
+        schema: string
+    spec:
+      owner: 'string | default="${schema.metadata.name}" immutable=true'
+      extensions: "[]Extension | default=[]"
+  resources:
+    - id: role
+      readyWhen:
+        - ${role.status.applied == true}
+      template:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: DatabaseRole
+        metadata:
+          name: postgres-${schema.spec.owner}
+          namespace: postgres
+          labels:
+            app.kubernetes.io/name: ${schema.metadata.name}
+          annotations:
+            kustomize.toolkit.fluxcd.io/prune: disabled
+        spec:
+          cluster:
+            name: postgres
+          name: ${schema.spec.owner}
+          comment: "${schema.metadata.name} user"
+          login: true
+          superuser: false
+          databaseRoleReclaimPolicy: delete
+          disablePassword: true
+    - id: database
+      readyWhen:
+        - ${database.status.applied == true}
+      template:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Database
+        metadata:
+          name: postgres-${schema.metadata.name}
+          namespace: postgres
+          labels:
+            app.kubernetes.io/name: ${schema.metadata.name}
+          annotations:
+            kustomize.toolkit.fluxcd.io/prune: disabled
+        spec:
+          name: ${schema.metadata.name}
+          owner: ${role.spec.name}
+          cluster:
+            name: postgres
+          extensions: ${schema.spec.extensions}
+    - id: connection
+      template:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: ${schema.metadata.name}-postgres
+          namespace: ${schema.metadata.namespace}
+          labels:
+            app.kubernetes.io/name: ${schema.metadata.name}
+          annotations:
+            kustomize.toolkit.fluxcd.io/prune: disabled
+        type: Opaque
+        stringData:
+          url: postgresql://${schema.spec.owner}@pooler-rw.postgres.svc:5432/${schema.metadata.name}?sslmode=verify-full&sslcert=/var/run/secrets/postgresql/tls.crt&sslkey=/var/run/secrets/postgresql/tls.key&sslrootcert=/var/run/secrets/root-ca/ca.crt

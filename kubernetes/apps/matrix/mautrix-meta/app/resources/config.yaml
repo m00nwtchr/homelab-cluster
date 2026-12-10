@@ -16,8 +16,8 @@ bridge:
 
   permissions:
     "*": relay
-    "${SECRET_DOMAIN}": user
-    "@m00n:${SECRET_DOMAIN}": admin
+    "${MAIN_DOMAIN}": user
+    "@m00n:${MAIN_DOMAIN}": admin
 
 database:
   type: postgres
@@ -28,8 +28,8 @@ database:
   max_conn_lifetime: null
 
 homeserver:
-  address: https://matrix.m00nlit.dev
-  domain: "${SECRET_DOMAIN}"
+  address: https://matrix.${MAIN_DOMAIN}
+  domain: "${MAIN_DOMAIN}"
   status_endpoint:
   message_send_checkpoint_endpoint:
   # Does the homeserver support https://github.com/matrix-org/matrix-spec-proposals/pull/2246?
@@ -39,7 +39,7 @@ homeserver:
 
 appservice:
   address: http://${APP}.matrix.svc
-  public_address: "https://${APP}.${SECRET_DOMAIN}"
+  public_address: "https://${APP}.${MAIN_DOMAIN}"
 
   hostname: "[::]"
   port: 8000
@@ -72,7 +72,7 @@ public_media:
 
 direct_media:
   enabled: true
-  server_name: "${APP}.${SECRET_DOMAIN}"
+  server_name: "${APP}.${MAIN_DOMAIN}"
   allow_proxy: true
   server_key: "{{ .server_key }}"
 
@@ -88,7 +88,7 @@ backfill:
 double_puppet:
   # See https://docs.mau.fi/bridges/general/double-puppeting.html for instructions.
   secrets:
-    "${SECRET_DOMAIN}": "as_token:{{ .double_puppet_token }}"
+    "${MAIN_DOMAIN}": "as_token:{{ .double_puppet_token }}"
 
 # See https://docs.mau.fi/bridges/general/end-to-bridge-encryption.html for more info.
 encryption:

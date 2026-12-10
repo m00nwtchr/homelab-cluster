@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/source.toolkit.fluxcd.io/ocirepository_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/source.toolkit.fluxcd.io/ocirepository_v1.json
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
@@ -13,7 +13,7 @@ spec:
     tag: 1.13.3
   url: oci://codeberg.org/towonel/charts/towonel-agent
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -36,10 +36,6 @@ spec:
         - hostname: "${MAIN_DOMAIN}"
           origin: &tunnel tunnel.network.svc.cluster.local.:443
         - hostname: "*.${MAIN_DOMAIN}"
-          origin: *tunnel
-        - hostname: "${SECRET_DOMAIN}"
-          origin: *tunnel
-        - hostname: "*.${SECRET_DOMAIN}"
           origin: *tunnel
         - hostname: "voltkonekt.pl"
           origin: *tunnel

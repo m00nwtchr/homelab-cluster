@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/kagent.dev/remotemcpserver_v1alpha2.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kagent.dev/remotemcpserver_v1alpha2.json
 apiVersion: kagent.dev/v1alpha2
 kind: RemoteMCPServer
 metadata:
@@ -9,7 +9,7 @@ spec:
   protocol: STREAMABLE_HTTP
   url: https://mcp.ferryhopper.com/mcp
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/kagent.dev/remotemcpserver_v1alpha2.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kagent.dev/remotemcpserver_v1alpha2.json
 apiVersion: kagent.dev/v1alpha2
 kind: RemoteMCPServer
 metadata:
@@ -19,7 +19,7 @@ spec:
   protocol: STREAMABLE_HTTP
   url: https://mcp.trivago.com/mcp
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/kagent.dev/remotemcpserver_v1alpha2.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kagent.dev/remotemcpserver_v1alpha2.json
 apiVersion: kagent.dev/v1alpha2
 kind: RemoteMCPServer
 metadata:
@@ -29,7 +29,7 @@ spec:
   protocol: STREAMABLE_HTTP
   url: https://mcp.kiwi.com
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/kagent.dev/remotemcpserver_v1alpha2.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kagent.dev/remotemcpserver_v1alpha2.json
 apiVersion: kagent.dev/v1alpha2
 kind: RemoteMCPServer
 metadata:
@@ -39,7 +39,7 @@ spec:
   protocol: STREAMABLE_HTTP
   url: https://mcp.skiplagged.com/mcp
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/kagent.dev/remotemcpserver_v1alpha2.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kagent.dev/remotemcpserver_v1alpha2.json
 apiVersion: kagent.dev/v1alpha2
 kind: RemoteMCPServer
 metadata:

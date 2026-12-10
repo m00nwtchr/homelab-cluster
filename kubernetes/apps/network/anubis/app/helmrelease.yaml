@@ -22,9 +22,9 @@ spec:
               BIND: ":8080"
               METRICS_BIND: ":9090"
               TARGET: " "
-              REDIRECT_DOMAINS: "*.${SECRET_DOMAIN}"
-              PUBLIC_URL: "https://{{ .Release.Name }}.${SECRET_DOMAIN}"
-              COOKIE_DOMAIN: "${SECRET_DOMAIN}"
+              REDIRECT_DOMAINS: "*.${MAIN_DOMAIN}"
+              PUBLIC_URL: "https://{{ .Release.Name }}.${MAIN_DOMAIN}"
+              COOKIE_DOMAIN: "${MAIN_DOMAIN}"
 
               POLICY_FNAME: /config/botPolicy.yaml
               DIFFICULTY: "4"
@@ -72,7 +72,7 @@ spec:
 
     route:
       main:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         parentRefs:
           - name: external
             namespace: network

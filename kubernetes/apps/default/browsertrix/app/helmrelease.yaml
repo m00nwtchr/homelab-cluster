@@ -114,7 +114,6 @@ spec:
                   --profile "$PROFILE" \
                   --collection "$COLLECTION" \
                   --workers 2 \
-                  --generateWACZ \
                   --text to-pages \
                   --saveState always \
                   --saveStateInterval 900 \
@@ -147,6 +146,10 @@ spec:
 
                 echo "Starting Browsertrix..."
                 exec /docker-entrypoint.sh crawl "$@"
+
+            resources:
+              requests:
+                memory: 2Gi
 
     service:
       profile:

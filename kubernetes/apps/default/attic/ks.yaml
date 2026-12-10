@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -11,13 +11,16 @@ spec:
       app.kubernetes.io/name: *app
   components:
     - ../../../../components/database
-    - ../../../../components/gatus/external
+    - ../../../../components/s3
+    - ../../../../components/secret
   interval: 1h
   path: ./kubernetes/apps/default/attic/app
   postBuild:
     substitute:
       APP: *app
       NAMESPACE: *namespace
+      S3_ID_KEY: AWS_ACCESS_KEY_ID
+      S3_SECRET_KEY: AWS_SECRET_ACCESS_KEY
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

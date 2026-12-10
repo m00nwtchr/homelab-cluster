@@ -268,7 +268,7 @@ spec:
               namespace: openclaw
     route:
       app:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         parentRefs:
           - name: internal
             namespace: network
@@ -277,7 +277,7 @@ spec:
               - identifier: app
                 port: *port
       codeserver:
-        hostnames: ["{{ .Release.Name }}-code.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}-code.${MAIN_DOMAIN}"]
         parentRefs:
           - name: internal
             namespace: network

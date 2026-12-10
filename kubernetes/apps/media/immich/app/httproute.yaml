@@ -1,12 +1,12 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/gateway.networking.k8s.io/httproute_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/gateway.networking.k8s.io/httproute_v1.json
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: ${APP}
 spec:
   hostnames:
-    - photos.${SECRET_DOMAIN}
+    - photos.${MAIN_DOMAIN}
   parentRefs:
     - name: tunnel
       namespace: network

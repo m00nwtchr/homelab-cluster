@@ -80,12 +80,12 @@ spec:
     route:
       app:
         forceRename: *app
-        hostnames: [&host "{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: [&host "{{ .Release.Name }}.${MAIN_DOMAIN}"]
         annotations:
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: Media
           gethomepage.dev/name: Bazarr
-          gethomepage.dev/href: "https://${APP}.svc.${SECRET_DOMAIN}"
+          gethomepage.dev/href: "https://${APP}.svc.${MAIN_DOMAIN}"
           gethomepage.dev/icon: ${APP}.svg
           gethomepage.dev/widget.type: *app
           gethomepage.dev/widget.url: "http://${APP}.media.svc"

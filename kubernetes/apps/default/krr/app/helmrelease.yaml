@@ -57,7 +57,7 @@ spec:
             env:
               KRR_JSON: /data/krr.json
               REPO: /repo
-              REPO_URL: https://git.m00nlit.dev/m00n/homelab-cluster.git
+              REPO_URL: https://git.${MAIN_DOMAIN}/m00n/homelab-cluster.git
               WRITE: "1"
               PR: "1"
             envFrom:

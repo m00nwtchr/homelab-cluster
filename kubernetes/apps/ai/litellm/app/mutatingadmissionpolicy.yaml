@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/admissionregistration.k8s.io/mutatingadmissionpolicybinding_v1beta1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/admissionregistration.k8s.io/mutatingadmissionpolicybinding_v1beta1.json
 apiVersion: admissionregistration.k8s.io/v1beta1
 kind: MutatingAdmissionPolicyBinding
 metadata:
@@ -11,7 +11,7 @@ spec:
       matchLabels:
         kubernetes.io/metadata.name: ai
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/admissionregistration.k8s.io/mutatingadmissionpolicy_v1beta1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/admissionregistration.k8s.io/mutatingadmissionpolicy_v1beta1.json
 apiVersion: admissionregistration.k8s.io/v1beta1
 kind: MutatingAdmissionPolicy
 metadata:

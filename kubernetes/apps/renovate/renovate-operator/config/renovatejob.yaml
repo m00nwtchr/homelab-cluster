@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/renovate-operator.mogenius.com/renovatejob_v1alpha1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/renovate-operator.mogenius.com/renovatejob_v1alpha1.json
 apiVersion: renovate-operator.mogenius.com/v1alpha1
 kind: RenovateJob
 metadata:
@@ -12,12 +12,12 @@ spec:
   secretRef: renovate-secret
   provider:
     name: forgejo
-    endpoint: https://git.${SECRET_DOMAIN}/api/v1
+    endpoint: https://git.${MAIN_DOMAIN}/api/v1
   extraEnv:
     - name: LOG_LEVEL
       value: debug
     - name: RENOVATE_GIT_AUTHOR
-      value: "Renovate <renovate@${SECRET_DOMAIN}>"
+      value: "Renovate <renovate@${MAIN_DOMAIN}>"
     - name: RENOVATE_ONBOARDING_CONFIG
       value: |
         {

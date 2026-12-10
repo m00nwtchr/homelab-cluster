@@ -8,7 +8,7 @@
 #   interval: 1h
 #   url: https://dl.cloudsmith.io/public/infisical/helm-charts/helm/charts/
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/source.toolkit.fluxcd.io/ocirepository_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/source.toolkit.fluxcd.io/ocirepository_v1.json
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
@@ -27,7 +27,7 @@ spec:
       - issuer: "^https://token.actions.githubusercontent.com$"
         subject: "^https://github.com/home-operations/charts-mirror.*$"
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -65,7 +65,7 @@ spec:
         - name: REDIS_URL
           value: redis://localhost:6379
         - name: SITE_URL
-          value: "https://infisical.${SECRET_DOMAIN}"
+          value: "https://infisical.${MAIN_DOMAIN}"
         - name: ALLOW_INTERNAL_IP_CONNECTIONS
           value: "true"
 

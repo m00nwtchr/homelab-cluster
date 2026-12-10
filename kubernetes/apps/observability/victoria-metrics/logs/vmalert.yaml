@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/operator.victoriametrics.com/vmalert_v1beta1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/operator.victoriametrics.com/vmalert_v1beta1.json
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMAlert
 metadata:

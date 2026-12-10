@@ -27,6 +27,10 @@ spec:
               repository: ghcr.io/zhaofengli/attic
               tag: main@sha256:18574aba70fc89d2b695273fbe2e7b2f8ad7e8e786b4cc535124fbe14bada1d0
 
+            args:
+              - "-f"
+              - "/etc/attic/server.toml"
+
             resources:
               requests:
                 cpu: 10m
@@ -42,6 +46,8 @@ spec:
             envFrom:
               - secretRef:
                   name: *app
+              - secretRef:
+                  name: "garage-{{ .Release.Name }}"
     #            probes:
     #              liveness:
     #                enabled: true
@@ -69,7 +75,7 @@ spec:
 
     route:
       app:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        hostnames: ["{{ .Release.Name }}.${MAIN_DOMAIN}"]
         parentRefs:
           - name: external
             namespace: network
@@ -80,12 +86,13 @@ spec:
               - identifier: app
                 port: 80
             timeouts:
-              request: "300s"
+              request: "0s"
+              backendRequest: "0s"
 
     persistence:
       config:
         type: configMap
         name: attic-configmap
         globalMounts:
-          - path: /var/empty/.config/attic/server.toml
+          - path: /etc/attic/server.toml
             subPath: server.toml

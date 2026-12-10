@@ -1,4 +1,4 @@
-domain: k8s-schemas.m00nlit.dev
+domain: k8s-schemas.cdn.naktis.eu
 
 overrides:
   - name: kustomize

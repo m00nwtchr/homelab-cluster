@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/opentelemetry.io/opentelemetrycollector_v1beta1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/opentelemetry.io/opentelemetrycollector_v1beta1.json
 apiVersion: opentelemetry.io/v1beta1
 kind: OpenTelemetryCollector
 metadata:

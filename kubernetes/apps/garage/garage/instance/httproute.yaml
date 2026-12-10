@@ -1,13 +1,13 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/gateway.networking.k8s.io/httproute_v1.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/gateway.networking.k8s.io/httproute_v1.json
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: garage
 spec:
   hostnames:
-    - "s3.${SECRET_DOMAIN}"
-    - "*.s3.${SECRET_DOMAIN}"
+    - "s3.${MAIN_DOMAIN}"
+    - "*.s3.${MAIN_DOMAIN}"
   parentRefs:
     - name: internal
       namespace: network

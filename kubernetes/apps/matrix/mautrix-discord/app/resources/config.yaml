@@ -1,6 +1,6 @@
 homeserver:
   address: http://continuwuity.matrix.svc
-  domain: "${SECRET_DOMAIN}"
+  domain: "${MAIN_DOMAIN}"
   # Does the homeserver support https://github.com/matrix-org/matrix-spec-proposals/pull/2246?
   async_media: false
 
@@ -62,7 +62,7 @@ bridge:
   cache_media: unencrypted
   direct_media:
     enabled: true
-    server_name: ${APP}.${SECRET_DOMAIN}
+    server_name: ${APP}.${MAIN_DOMAIN}
     well_known_response:
     allow_proxy: true
     server_key: "{{ .server_key }}"
@@ -75,7 +75,7 @@ bridge:
       fps: 25 # only for webm, webp and gif (2, 5, 10, 20 or 25 recommended)
 
   login_shared_secret_map:
-    "${SECRET_DOMAIN}": "as_token:{{ .double_puppet_token }}"
+    "${MAIN_DOMAIN}": "as_token:{{ .double_puppet_token }}"
 
   command_prefix: "!discord"
   management_room_text:
@@ -120,8 +120,8 @@ bridge:
 
   permissions:
     "*": relay
-    "${SECRET_DOMAIN}": user
-    "@m00n:${SECRET_DOMAIN}": admin
+    "${MAIN_DOMAIN}": user
+    "@m00n:${MAIN_DOMAIN}": admin
 
 logging:
   min_level: info

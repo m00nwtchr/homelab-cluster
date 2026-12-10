@@ -150,7 +150,7 @@ spec:
       app:
         forceRename: *app
         hostnames: &host
-          - qb.${SECRET_DOMAIN}
+          - qb.${MAIN_DOMAIN}
         annotations:
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: Media

@@ -24,7 +24,7 @@ spec:
             env:
               # Proper shell path for cli
               PATH: /app/vikunja:$${PATH}
-              VIKUNJA_SERVICE_PUBLICURL: https://vikunja.${SECRET_DOMAIN}
+              VIKUNJA_SERVICE_PUBLICURL: https://vikunja.${MAIN_DOMAIN}
               VIKUNJA_SERVICE_TIMEZONE: "${TZ}"
               POSTGRES_ENABLED: "true"
               VIKUNJA_MAILER_ENABLED: true
@@ -50,7 +50,7 @@ spec:
                     key: host
               VIKUNJA_MAILER_PORT: 465
               VIKUNJA_MAILER_FORCESSL: "true"
-              VIKUNJA_MAILER_USERNAME: &mail ${APP}@${SECRET_DOMAIN}
+              VIKUNJA_MAILER_USERNAME: &mail ${APP}@${MAIN_DOMAIN}
               VIKUNJA_MAILER_FROMEMAIL: *mail
               VIKUNJA_MAILER_PASSWORD:
                 valueFrom:
@@ -112,7 +112,7 @@ spec:
     route:
       app:
         hostnames:
-          - "{{ .Release.Name }}.${SECRET_DOMAIN}"
+          - "{{ .Release.Name }}.${MAIN_DOMAIN}"
         parentRefs:
           - name: internal
             namespace: network

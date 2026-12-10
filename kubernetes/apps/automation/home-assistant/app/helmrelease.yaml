@@ -87,7 +87,7 @@ spec:
     route:
       app:
         hostnames:
-          ["{{ .Release.Name }}.${SECRET_DOMAIN}", "hass.${SECRET_DOMAIN}"]
+          ["{{ .Release.Name }}.${MAIN_DOMAIN}", "hass.${MAIN_DOMAIN}"]
         #        annotations:
         #          gethomepage.dev/enabled: "true"
         #          gethomepage.dev/group: Media

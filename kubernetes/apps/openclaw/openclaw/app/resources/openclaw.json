@@ -71,7 +71,7 @@
     },
     "controlUi": {
       "allowInsecureAuth": true,
-      "allowedOrigins": ["https://openclaw.${SECRET_DOMAIN}"]
+      "allowedOrigins": ["https://openclaw.${MAIN_DOMAIN}"]
     },
     "nodes": {
       "denyCommands": [
@@ -376,8 +376,8 @@
   "channels": {
     "matrix": {
       "enabled": true,
-      "homeserver": "https://matrix.${SECRET_DOMAIN}",
-      "userId": "@ash:${SECRET_DOMAIN}",
+      "homeserver": "https://matrix.${MAIN_DOMAIN}",
+      "userId": "@ash:${MAIN_DOMAIN}",
       "password": "$${ASH_MATRIX_PASSWORD}",
       "deviceName": "OpenClaw Gateway",
       "encryption": true,
@@ -387,7 +387,7 @@
       "autoJoinAllowlist": ["*"],
       "dm": {
         "policy": "allowlist",
-        "allowFrom": ["@m00n:${SECRET_DOMAIN}"],
+        "allowFrom": ["@m00n:${MAIN_DOMAIN}"],
         "sessionScope": "per-user"
       },
       "name": "Ash",
@@ -402,7 +402,7 @@
       },
       "streaming": true,
       "threadReplies": "inbound",
-      "groupAllowFrom": ["@m00n:${SECRET_DOMAIN}"]
+      "groupAllowFrom": ["@m00n:${MAIN_DOMAIN}"]
     }
   },
   "bindings": [

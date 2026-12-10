@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://k8s-schemas.m00nlit.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -10,6 +10,6 @@ spec:
         annotations:
           com.dashbrr.service.type: "${APP}"
           com.dashbrr.service.url: "http://${APP}.${NAMESPACE}.svc.cluster.local"
-          com.dashbrr.service.access_url: "https://${APP}.${SECRET_DOMAIN}"
+          com.dashbrr.service.access_url: "https://${APP}.${MAIN_DOMAIN}"
           com.dashbrr.service.apikey: "$${${APP^^}_${DASHBRR_API_KEY:=API_KEY}}"
           com.dashbrr.service.enabled: "true"
