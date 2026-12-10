@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/source.extensions.fluxcd.io/artifactgenerator_v1beta1.json
+apiVersion: source.extensions.fluxcd.io/v1beta1
+kind: ArtifactGenerator
+metadata:
+  name: cluster-apps
+  namespace: flux-system
+spec:
+  commonMetadata:
+    labels:
+      artifact-type: namespace-apps
+  sources:
+    - alias: repo
+      kind: GitRepository
+      name: flux-system
+  pathPattern: "@repo/kubernetes/apps/{targetNamespace}"
+  artifacts:
+    - name: "{targetNamespace}-apps"
+      originRevision: "@repo"
+      copy:
+        - from: "@repo/kubernetes/apps/{targetNamespace}/**"
+          to: "@artifact/kubernetes/apps/{targetNamespace}/"
+        - from: "@repo/kubernetes/components/**"
+          to: "@artifact/kubernetes/components/"

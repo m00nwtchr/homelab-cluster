@@ -70,12 +70,5 @@
         jmespath
       ];
     };
-    generate-cluster-apps-rs = {
-      enable = true;
-      description = "Generate ResourceSet from kubernetes/apps/*/ directories";
-      entry = "python hooks/generate-cluster-apps-rs.py";
-      types = ["yaml"];
-      language = "python";
-    };
   };
 }

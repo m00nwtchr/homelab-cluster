@@ -1,4 +1,19 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/fluxcd.controlplane.io/resourcesetinputprovider_v1.json
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSetInputProvider
+metadata:
+  name: cluster-apps
+  namespace: flux-system
+spec:
+  type: ExternalArtifact
+  selectors:
+    - matchLabels:
+        artifact-type: namespace-apps
+      matchExpressions:
+        - key: targetNamespace
+          operator: Exists
+---
 # yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/fluxcd.controlplane.io/resourceset_v1.json
 apiVersion: fluxcd.controlplane.io/v1
 kind: ResourceSet
@@ -13,59 +28,14 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/created-by: flux-operator
-  inputs:
-    - namespace: agentgateway-system
-    - namespace: agones-system
-    - namespace: ai
-    - namespace: automation
-    - namespace: cert-manager
-    - namespace: cnpg-system
-    - namespace: crowdsec
-    - namespace: database
-    - namespace: default
-    - namespace: dns
-    - namespace: dragonfly-system
-    - namespace: envoy-gateway-system
-    - namespace: external-secrets
-    - namespace: fediverse
-    - namespace: flux-system
-    - namespace: games
-    - namespace: garage
-    - namespace: gitea
-    - namespace: hermes
-    - namespace: infisical
-    - namespace: kagent
-    - namespace: kanidm
-    - namespace: keda
-    - namespace: kguardian
-    - namespace: kopiur-system
-    - namespace: kro-system
-    - namespace: kube-system
-    - namespace: kubewarden
-    - namespace: llmkube-system
-    - namespace: litellm-system
-    - namespace: matrix
-    - namespace: media
-    - namespace: network
-    - namespace: observability
-    - namespace: observability-privileged
-    - namespace: openclaw
-    - namespace: opencloud
-    - namespace: openebs-system
-    - namespace: postgres
-    - namespace: renovate
-    - namespace: rssflow
-    - namespace: stunner-system
-    - namespace: tailscale
-    - namespace: tekton-system
-    - namespace: toolhive
-    - namespace: tor
-    - namespace: trivy-system
+  inputsFrom:
+    - kind: ResourceSetInputProvider
+      name: cluster-apps
   resources:
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       metadata:
-        name: << inputs.namespace >>-apps
+        name: << inputs.name >>
         namespace: flux-system
       spec:
         components:
@@ -76,17 +46,17 @@ spec:
           - name: cluster-meta
             namespace: flux-system
         interval: 1h
-        path: ./kubernetes/apps/<< inputs.namespace >>
+        path: ./kubernetes/apps/<< inputs.targetNamespace >>
         prune: true
         postBuild:
           substitute:
-            NAMESPACE: << inputs.namespace >>
+            NAMESPACE: << inputs.targetNamespace >>
           substituteFrom:
             - name: cluster-secrets
               kind: Secret
         sourceRef:
-          kind: GitRepository
-          name: flux-system
-          namespace: flux-system
-        targetNamespace: << inputs.namespace >>
+          kind: ExternalArtifact
+          name: << inputs.name >>
+          namespace: << inputs.namespace >>
+        targetNamespace: << inputs.targetNamespace >>
         wait: false
