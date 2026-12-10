@@ -19,8 +19,7 @@ spec:
   path: "./kubernetes/apps/stunner-system/stunner/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: stunner
   targetNamespace: *namespace
   timeout: 5m

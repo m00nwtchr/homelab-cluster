@@ -32,9 +32,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: envoy
   targetNamespace: *namespace
   timeout: 5m
 ---
@@ -53,9 +52,8 @@ spec:
   path: "./kubernetes/apps/network/envoy/geoipupdate"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: envoy
   targetNamespace: *namespace
   timeout: 5m
   wait: false
@@ -75,9 +73,8 @@ spec:
   path: "./kubernetes/apps/network/envoy/dyndns"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: envoy
   targetNamespace: *namespace
   timeout: 5m
   wait: false

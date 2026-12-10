@@ -25,9 +25,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: external-secrets
   targetNamespace: *namespace
   timeout: 15m
 ---
@@ -53,8 +52,7 @@ spec:
         kind: Secret
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: external-secrets
   targetNamespace: *namespace
   timeout: 15m

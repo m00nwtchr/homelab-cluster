@@ -10,9 +10,8 @@ spec:
   path: ./kubernetes/apps/observability/grafana/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: grafana
   targetNamespace: observability
   wait: true
 ---
@@ -52,9 +51,8 @@ spec:
         kind: Secret
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: grafana
   targetNamespace: *namespace
   wait: false
 ---
@@ -69,9 +67,8 @@ spec:
   path: ./kubernetes/apps/observability/grafana/dashboards
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: grafana
   targetNamespace: observability
   wait: true
   force: true

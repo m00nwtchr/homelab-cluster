@@ -20,9 +20,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: litellm-operator
   targetNamespace: *namespace
   timeout: 5m
   wait: true

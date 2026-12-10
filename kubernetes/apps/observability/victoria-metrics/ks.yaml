@@ -15,9 +15,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: victoria-metrics
   targetNamespace: *namespace
   timeout: 5m
   wait: false
@@ -41,9 +40,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: victoria-metrics
   targetNamespace: *namespace
   timeout: 5m
   wait: false
@@ -67,9 +65,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: victoria-metrics
   targetNamespace: *namespace
   timeout: 5m
   wait: false
@@ -97,9 +94,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: victoria-metrics
   targetNamespace: *namespace
   timeout: 5m
   wait: false

@@ -16,9 +16,8 @@ spec:
   path: "./kubernetes/apps/kube-system/multus/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: multus
   wait: true
 ---
 # yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
@@ -38,9 +37,8 @@ spec:
   path: "./kubernetes/apps/kube-system/multus/networks"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: multus
   wait: true
   dependsOn:
     - name: multus

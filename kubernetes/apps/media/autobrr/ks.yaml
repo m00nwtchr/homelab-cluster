@@ -19,9 +19,8 @@ spec:
   path: "./kubernetes/apps/media/autobrr/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: autobrr
   wait: false
   postBuild:
     substitute:

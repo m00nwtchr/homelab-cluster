@@ -24,9 +24,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: tekton-operator
   targetNamespace: *namespace
   timeout: 5m
 ---
@@ -51,9 +50,8 @@ spec:
       - name: cluster-secrets
         kind: Secret
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: tekton-operator
   wait: false
   interval: 30m
   timeout: 5m

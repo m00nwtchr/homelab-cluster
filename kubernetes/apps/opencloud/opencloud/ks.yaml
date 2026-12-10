@@ -31,6 +31,7 @@ spec:
       OIDC_CALLBACK: /oidc-callback.html
       OIDC_EXTRA_CALLBACKS: >-
         ["https://cloud.${MAIN_DOMAIN}/oidc-silent-redirect.html",
+
          "oc://android.opencloud.eu",
          "oc://ios.opencloud.eu"]
       OIDC_LOCALHOST: "true"
@@ -52,8 +53,7 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: opencloud
   targetNamespace: *namespace
   timeout: 5m

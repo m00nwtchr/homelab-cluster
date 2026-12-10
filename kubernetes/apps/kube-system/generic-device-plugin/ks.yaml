@@ -13,9 +13,8 @@ spec:
   components: []
   path: "./kubernetes/apps/kube-system/generic-device-plugin/app"
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: generic-device-plugin
   interval: 30m
   timeout: 5m
   prune: true

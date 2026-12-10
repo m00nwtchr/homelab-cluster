@@ -13,9 +13,8 @@ spec:
   path: "./kubernetes/apps/kube-system/gateway-api/crds"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: gateway-api
   targetNamespace: kube-system
   timeout: 5m
   wait: false

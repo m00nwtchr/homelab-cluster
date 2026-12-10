@@ -13,9 +13,8 @@ spec:
   components: []
   path: "./kubernetes/apps/kube-system/ksgate/app"
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: ksgate
   interval: 30m
   timeout: 5m
   prune: true

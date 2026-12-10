@@ -14,9 +14,8 @@ spec:
   path: "./kubernetes/apps/keda/keda/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: keda
   targetNamespace: *namespace
   wait: true
 ---
@@ -35,8 +34,7 @@ spec:
   path: "./kubernetes/apps/keda/keda/http"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: keda
   targetNamespace: *namespace
   wait: true

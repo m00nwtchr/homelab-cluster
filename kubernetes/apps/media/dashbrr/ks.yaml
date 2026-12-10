@@ -20,9 +20,8 @@ spec:
   path: "./kubernetes/apps/media/dashbrr/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: dashbrr
   wait: false
   postBuild:
     substitute:

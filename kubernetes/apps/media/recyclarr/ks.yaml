@@ -23,9 +23,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: recyclarr
   targetNamespace: *namespace
   timeout: 5m
   wait: false

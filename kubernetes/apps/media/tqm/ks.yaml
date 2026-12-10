@@ -16,9 +16,8 @@ spec:
   path: "./kubernetes/apps/media/tqm/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: tqm
   wait: false
   postBuild:
     substitute:

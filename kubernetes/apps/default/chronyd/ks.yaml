@@ -10,7 +10,7 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   components: []
-    # - ../../../../components/gatus/guarded
+  # - ../../../../components/gatus/guarded
   interval: 1h
   path: ./kubernetes/apps/default/chronyd/app
   postBuild:
@@ -22,9 +22,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: chronyd
   targetNamespace: *namespace
   timeout: 5m
   wait: false

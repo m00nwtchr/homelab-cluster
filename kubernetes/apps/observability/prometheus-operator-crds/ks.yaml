@@ -14,9 +14,8 @@ spec:
   path: ./kubernetes/apps/observability/prometheus-operator-crds/app
   prune: false # never should be deleted
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: prometheus-operator-crds
   wait: false
   interval: 30m
   timeout: 5m

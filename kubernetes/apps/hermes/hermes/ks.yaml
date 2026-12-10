@@ -36,8 +36,7 @@ spec:
   path: ./kubernetes/apps/hermes/hermes/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: hermes
   targetNamespace: *namespace
   timeout: 5m

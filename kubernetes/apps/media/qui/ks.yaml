@@ -22,9 +22,8 @@ spec:
   path: "./kubernetes/apps/media/qui/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: qui
   wait: false
   postBuild:
     substitute:

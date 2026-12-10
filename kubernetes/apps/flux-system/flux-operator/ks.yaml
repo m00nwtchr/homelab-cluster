@@ -14,8 +14,8 @@ spec:
   path: ./kubernetes/apps/flux-system/flux-operator/app
   prune: false # never should be deleted
   sourceRef:
-    kind: GitRepository
-    name: flux-system
+    kind: ExternalArtifact
+    name: flux-operator
   wait: false
   interval: 30m
   timeout: 5m
@@ -41,8 +41,8 @@ spec:
       - name: cluster-secrets
         kind: Secret
   sourceRef:
-    kind: GitRepository
-    name: flux-system
+    kind: ExternalArtifact
+    name: flux-operator
   wait: false
   interval: 30m
   timeout: 5m

@@ -21,9 +21,8 @@ spec:
   path: "./kubernetes/apps/media/dispatcharr/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: dispatcharr
   wait: false
   postBuild:
     substitute:

@@ -17,9 +17,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: toolhive
   targetNamespace: *namespace
   timeout: 5m
 ---
@@ -39,9 +38,8 @@ spec:
   prune: false
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: toolhive
   targetNamespace: *namespace
   timeout: 5m
 ---
@@ -75,8 +73,7 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: toolhive
   targetNamespace: *namespace
   timeout: 5m

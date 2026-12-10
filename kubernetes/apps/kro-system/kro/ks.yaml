@@ -15,9 +15,8 @@ spec:
   path: ./kubernetes/apps/kro-system/kro/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: kro
   wait: false
 ---
 # yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
@@ -34,9 +33,8 @@ spec:
   path: ./kubernetes/apps/kro-system/kro/config
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: kro
   healthChecks:
     - apiVersion: kro.run/v1alpha1
       kind: ResourceGraphDefinition

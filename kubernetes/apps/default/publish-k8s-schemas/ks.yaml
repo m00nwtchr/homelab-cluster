@@ -13,9 +13,8 @@ spec:
   path: "./kubernetes/apps/default/publish-k8s-schemas/app"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: publish-k8s-schemas
   targetNamespace: default
   timeout: 5m
   wait: false

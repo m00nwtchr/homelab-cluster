@@ -15,7 +15,6 @@ spec:
   path: ./kubernetes/apps/agones-system/agones/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: agones
   wait: false

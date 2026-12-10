@@ -19,9 +19,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: external-dns
   targetNamespace: *namespace
   timeout: 5m
   wait: true
@@ -59,9 +58,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: external-dns
   targetNamespace: *namespace
   timeout: 5m
   wait: true
@@ -99,9 +97,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: external-dns
   targetNamespace: *namespace
   timeout: 5m
   wait: true
