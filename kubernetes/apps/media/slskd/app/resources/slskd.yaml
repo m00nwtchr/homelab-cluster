@@ -1,0 +1,15 @@
+soulseek:
+  listenPort: 50429
+directories:
+  downloads: /mnt/media/downloads/soulseek/complete
+  incomplete: /mnt/media/downloads/soulseek/incomplete
+permissions:
+  file:
+    mode: 750
+shares:
+  directories:
+    - /mnt/media/downloads/soulseek/shared
+  filters:
+    - \.ini$
+    - Thumbs.db$
+    - \.DS_Store$

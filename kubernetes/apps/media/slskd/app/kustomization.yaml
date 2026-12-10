@@ -5,3 +5,13 @@ kind: Kustomization
 resources:
   - ./helmrelease.yaml
   - ./secret.sops.yaml
+configMapGenerator:
+  - name: slskd-configmap
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+    files:
+      - ./resources/slskd.yaml
+      - ./resources/update-port.sh
+configurations:
+  - ./resources/kustomizeconfig.yaml
