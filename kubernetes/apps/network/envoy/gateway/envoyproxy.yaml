@@ -19,6 +19,9 @@ spec:
     kubernetes:
       envoyDeployment:
         replicas: 1
+        pod:
+          nodeSelector:
+            naktis.eu/edge: "true"
         container:
           image: mirror.gcr.io/envoyproxy/envoy:v1.40.0@sha256:459f2a6404c340fe6afccd69d85527012d47f3c036765493e6f8f3113fa384de
           resources:
@@ -58,6 +61,8 @@ spec:
       envoyDeployment:
         replicas: 1
         pod:
+          nodeSelector:
+            naktis.eu/edge: "true"
           volumes:
             - name: geoip-db
               persistentVolumeClaim:
