@@ -13,10 +13,11 @@ spec:
   values:
     controllers:
       *app :
+        annotations:
+          reloader.stakater.com/auto: "true"
+
         strategy: RollingUpdate
         pod:
-          annotations:
-            reloader.stakater.com/auto: "true"
           enableServiceLinks: false
           securityContext:
             runAsUser: 65532
