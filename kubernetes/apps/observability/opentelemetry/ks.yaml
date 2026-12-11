@@ -23,16 +23,12 @@ metadata:
 spec:
   dependsOn:
     - name: opentelemetry-operator
-    - name: openebs
-      namespace: openebs-system
-  components:
-    # - ../../../../components/oidc
-    - ../../../../components/gatus/guarded
+  components: []
   interval: 1h
   path: ./kubernetes/apps/observability/opentelemetry/instance
   postBuild:
     substitute:
-      APP: grafana
+      APP: opentelemetry
       NAMESPACE: &namespace observability
     substituteFrom:
       - name: cluster-secrets

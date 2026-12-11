@@ -51,10 +51,10 @@ spec:
             runAsUser: 10001
             runAsNonRoot: true
 
-    resources:
-      limits:
-        cpu: 2
-        memory: 512Mi
-      requests:
-        cpu: 500m
-        memory: 128Mi
+          resources:
+            limits:
+              cpu: 2
+              memory: 512Mi
+            requests:
+              cpu: 500m
+              memory: 128Mi
