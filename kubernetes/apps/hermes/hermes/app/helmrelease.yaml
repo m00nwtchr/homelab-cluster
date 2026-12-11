@@ -93,7 +93,7 @@ spec:
           config-migrate:
             image: &image
               repository: docker.io/nousresearch/hermes-agent
-              tag: v0.23.1@sha256:276d44685c65c0cb2a25f190b63c65c8906f9dc76486fb1c05ae71b5826bda08
+              tag: v1.0.2@sha256:08cb9e4a747055943ab6e7d9c3940c1a622cd032e7bf2f0c63cf9afcb080158a
             command:
               - /bin/sh
               - -c
