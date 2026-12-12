@@ -45,9 +45,12 @@ spec:
         - kguardian
 
       hostPathsPolicy:
-        paths:
-          - pathPrefix: /var/cache/renovate
-            readOnly: false
+        settings:
+          allowedHostPaths:
+            - pathPrefix: /tmp
+              readOnly: true
+            - pathPrefix: /var/cache/renovate
+              readOnly: false
 
   postRenderers:
     - kustomize:
