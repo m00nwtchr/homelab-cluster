@@ -68,6 +68,21 @@ spec:
         secretKeyRef:
           name: garage-renovate
           key: AWS_SECRET_ACCESS_KEY
+    # Nix
+    - name: RENOVATE_BINARY_SOURCE
+      value: install
+
+    - name: RENOVATE_ALLOWED_COMMANDS
+      value: >-
+        ["^nix run \\.#write-flake$",
+         "^nix flake lock$"]
+
+    - name: RENOVATE_CUSTOM_ENV_VARIABLES
+      value: |
+        {
+          "NIX_CONFIG": "experimental-features = nix-command flakes\naccept-flake-config = true",
+          "XDG_CACHE_HOME": "/cache/xdg"
+        }
   extraVolumes:
     - name: renovate-node-cache
       emptyDir: {}
