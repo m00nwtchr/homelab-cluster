@@ -33,8 +33,6 @@ spec:
     - name: RENOVATE_BRANCH_PREFIX
       value: renovate-
     # Cache config
-    - name: RENOVATE_BASE_DIR
-      value: /tmp/renovate
     - name: RENOVATE_CACHE_DIR
       value: /cache
     - name: RENOVATE_CONTAINERBASE_DIR
