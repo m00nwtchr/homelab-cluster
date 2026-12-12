@@ -43,6 +43,12 @@ spec:
         - observability-privileged
         - openclaw
         - kguardian
+
+      hostPathsPolicy:
+        paths:
+          - pathPrefix: /var/cache/renovate
+            readOnly: false
+
   postRenderers:
     - kustomize:
         patches:
