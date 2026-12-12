@@ -30,6 +30,11 @@ spec:
       namespace: postgres
     - kind: GarageBucket
       namespace: postgres
+
+    - kind: GarageKey
+      namespace: renovate
+    - kind: GarageBucket
+      namespace: renovate
   to:
     - kind: GarageCluster
       name: garage
