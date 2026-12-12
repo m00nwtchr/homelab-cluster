@@ -92,6 +92,7 @@ spec:
           PATH: /data/git/lfs
         repository:
           ROOT: /data/git/repositories
+          DISABLE_FORKS: true
         repository.signing:
           # FORMAT: gpg
           SIGNING_KEY: 229FDC3E12F74498B8197FEF84708C69967C22BF

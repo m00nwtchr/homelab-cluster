@@ -48,6 +48,7 @@ spec:
       app.kubernetes.io/name: renovate-operator
   components:
     - ../../../../components/dragonfly/manual
+    - ../../../../components/s3
   dependsOn:
     - name: renovate-operator
       namespace: *namespace
@@ -57,6 +58,8 @@ spec:
   postBuild:
     substitute:
       APP: renovate
+      S3_ID_KEY: AWS_ACCESS_KEY_ID
+      S3_SECRET_KEY: AWS_SECRET_ACCESS_KEY
     substituteFrom:
       - kind: Secret
         name: cluster-secrets

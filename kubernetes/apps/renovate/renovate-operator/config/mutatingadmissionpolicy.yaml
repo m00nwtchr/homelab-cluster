@@ -108,3 +108,68 @@ spec:
               }
             }
           ]
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/admissionregistration.k8s.io/mutatingadmissionpolicybinding_v1beta1.json
+apiVersion: admissionregistration.k8s.io/v1beta1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: renovate-node-cache
+spec:
+  policyName: renovate-node-cache
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/admissionregistration.k8s.io/mutatingadmissionpolicy_v1beta1.json
+apiVersion: admissionregistration.k8s.io/v1beta1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: renovate-node-cache
+spec:
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["jobs"]
+  matchConditions:
+    - name: renovate-namespace
+      expression: request.namespace == "renovate"
+    - name: renovate-operator
+      expression: >
+        request.userInfo.username ==
+        "system:serviceaccount:renovate:renovate-operator"
+    - name: renovate-forgejo-job
+      expression: >
+        has(object.metadata.generateName) &&
+        object.metadata.generateName.startsWith("renovate-forgejo-")
+    - name: has-cache-placeholder
+      expression: >
+        has(object.spec.template.spec.volumes) &&
+        object.spec.template.spec.volumes.exists(v,
+          v.name == "renovate-node-cache" &&
+          has(v.emptyDir)
+        )
+  failurePolicy: Fail
+  reinvocationPolicy: IfNeeded
+  variables:
+    - name: volumeIndex
+      expression: >
+        object.spec.template.spec.volumes
+          .map(v, v.name)
+          .indexOf("renovate-node-cache")
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >
+          [
+            JSONPatch{
+              op: "replace",
+              path: "/spec/template/spec/volumes/" +
+                string(variables.volumeIndex),
+              value: Object.spec.template.spec.volumes{
+                name: "renovate-node-cache",
+                hostPath: Object.spec.template.spec.volumes.hostPath{
+                  path: "/var/cache/renovate",
+                  type: "Directory"
+                }
+              }
+            }
+          ]

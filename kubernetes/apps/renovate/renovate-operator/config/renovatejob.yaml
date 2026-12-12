@@ -14,8 +14,8 @@ spec:
     name: forgejo
     endpoint: https://git.${MAIN_DOMAIN}/api/v1
   extraEnv:
-    - name: LOG_LEVEL
-      value: debug
+    # - name: LOG_LEVEL
+    #   value: debug
     - name: RENOVATE_GIT_AUTHOR
       value: "Renovate <renovate@${MAIN_DOMAIN}>"
     - name: RENOVATE_ONBOARDING_CONFIG
@@ -26,20 +26,51 @@ spec:
             'config:recommended'
           ]
         }
-    - name: RENOVATE_BASE_DIR
-      value: /data
-    - name: RENOVATE_REPOSITORY_CACHE
-      value: "enabled"
     - name: RENOVATE_REDIS_URL
       value: redis://localhost:6379
     - name: RENOVATE_ALLOW_PLUGINS
       value: "true"
     - name: RENOVATE_BRANCH_PREFIX
       value: renovate-
+    # Cache config
+    - name: RENOVATE_BASE_DIR
+      value: /tmp/renovate
+    - name: RENOVATE_CACHE_DIR
+      value: /cache
+    - name: RENOVATE_CONTAINERBASE_DIR
+      value: /cache/containerbase
+    - name: RENOVATE_REPOSITORY_CACHE
+      value: "enabled"
+    - name: RENOVATE_PERSIST_REPO_DATA
+      value: "false"
+    - name: RENOVATE_CACHE_PRIVATE_PACKAGES
+      value: "true"
+    - name: RENOVATE_PRESET_CACHE_PERSISTENCE
+      value: "true"
+    # Remote cache
+    - name: RENOVATE_REPOSITORY_CACHE_TYPE
+      value: s3://renovate
+    - name: RENOVATE_REPOSITORY_CACHE_FORCE_LOCAL
+      value: "false"
+    - name: RENOVATE_S3_ENDPOINT
+      value: http://garage.garage.svc.cluster.local:3900
+    - name: RENOVATE_S3_PATH_STYLE
+      value: "true"
+    - name: AWS_REGION
+      value: garage
+    - name: AWS_ACCESS_KEY_ID
+      valueFrom:
+        secretKeyRef:
+          name: garage-renovate
+          key: AWS_ACCESS_KEY_ID
+    - name: AWS_SECRET_ACCESS_KEY
+      valueFrom:
+        secretKeyRef:
+          name: garage-renovate
+          key: AWS_SECRET_ACCESS_KEY
   extraVolumes:
-    - name: renovate-data
-      persistentVolumeClaim:
-        claimName: renovate-data
+    - name: renovate-node-cache
+      emptyDir: {}
     - name: dragonfly-certs
       csi:
         driver: csi.cert-manager.io
@@ -57,8 +88,8 @@ spec:
         name: root-ca
         defaultMode: 288
   extraVolumeMounts:
-    - name: renovate-data
-      mountPath: /data
+    - name: renovate-node-cache
+      mountPath: /cache
   parallelism: 2
   resources:
     requests:
