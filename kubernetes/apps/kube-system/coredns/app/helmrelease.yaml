@@ -144,6 +144,13 @@ spec:
               fallthrough in-addr.arpa ip6.arpa
           - name: autopath
             parameters: "@kubernetes"
+
+          - name: forward
+            parameters: ${MAIN_DOMAIN} 2001:cafe:43::b
+            configBlock: |-
+              next NXDOMAIN
+              next_on_nodata
+
           - name: forward
             parameters: . tls://1.1.1.1 tls://1.0.0.1 tls://2606:4700:4700::1111 tls://2606:4700:4700::1001
             configBlock: |-
