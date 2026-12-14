@@ -2,7 +2,7 @@ upstreams:
   groups:
     default:
       - https://dns.quad9.net/dns-query
-      - https://base.dns.mullvad.net/dns-query
+      - https://security.cloudflare-dns.com/dns-query
 
 # optional: definition, which DNS resolver(s) should be used for queries to the domain (with all sub-domains). Multiple resolvers must be separated by a comma
 # Example: Query client.fritz.box will ask DNS server 192.168.178.1. This is necessary for local network, to resolve clients by host name
@@ -51,12 +51,16 @@ redis:
 bootstrapDns:
   - upstream: https://dns.quad9.net/dns-query
     ips:
-      - 2620:fe::fe
-      - 2620:fe::9
-  - upstream: https://base.dns.mullvad.net/dns-query
+      - "2620:fe::fe"
+      - "2620:fe::9"
+      - 9.9.9.9
+      - 149.112.112.112
+  - upstream: https://security.cloudflare-dns.com/dns-query
     ips:
-      - 194.242.2.4
-      - 2a07:e340::4
+      - "2606:4700:4700::1112"
+      - "2606:4700:4700::1002"
+      - 1.1.1.2
+      - 1.0.0.2
 
 ports:
   dns: 5353
