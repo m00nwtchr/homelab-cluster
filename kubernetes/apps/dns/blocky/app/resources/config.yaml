@@ -51,16 +51,16 @@ redis:
 bootstrapDns:
   - upstream: https://dns.quad9.net/dns-query
     ips:
-      - "2620:fe::fe"
-      - "2620:fe::9"
       - 9.9.9.9
       - 149.112.112.112
+      - "2620:fe::fe"
+      - "2620:fe::9"
   - upstream: https://security.cloudflare-dns.com/dns-query
     ips:
-      - "2606:4700:4700::1112"
-      - "2606:4700:4700::1002"
       - 1.1.1.2
       - 1.0.0.2
+      - "2606:4700:4700::1112"
+      - "2606:4700:4700::1002"
 
 ports:
   dns: 5353
