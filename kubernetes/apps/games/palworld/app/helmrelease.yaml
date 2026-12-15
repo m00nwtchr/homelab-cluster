@@ -32,7 +32,7 @@ spec:
     palworld:
       image:
         repository: ghcr.io/pocketpairjp/palserver
-        tag: v1.0.5.102999@sha256:78d5edea9214c5c76628ea3ad29935052f837489f7f73ffa37654da14ee37892
+        tag: v1.1.0.106683@sha256:e7e63c1e28158ae54b249288f349e66223b0a089667583e8c2d6de62131778df
         pullPolicy: IfNotPresent
       env:
         PALWORLD_SERVER_NAME: "m00n's Palworld Server"
