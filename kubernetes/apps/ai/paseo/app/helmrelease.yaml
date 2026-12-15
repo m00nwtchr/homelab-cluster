@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: ghcr.io/joryirving/paseo
-              tag: 0.18.2@sha256:277dc1f062c1614a99eecdede8b4defefe44e4982ca49691dd81d42a898a7ec2
+              tag: 0.21.4@sha256:6ac41ad2bfccffca1bfe17eb7a3361a3b10ea26025b81291324beaca4130c830
 
             # Skips the image's paseo-start CMD, which requires LiteLLM and overwrites config.json on every start.
             command:
