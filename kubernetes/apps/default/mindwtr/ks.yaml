@@ -1,0 +1,34 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app mindwtr
+  namespace: &namespace default
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../components/kopiur
+    - ../../../../components/secret
+  dependsOn:
+    - name: kopiur
+      namespace: kopiur-system
+  interval: 1h
+  path: ./kubernetes/apps/default/mindwtr/app
+  postBuild:
+    substitute:
+      APP: *app
+      NAMESPACE: *namespace
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: ExternalArtifact
+    name: mindwtr
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: false
