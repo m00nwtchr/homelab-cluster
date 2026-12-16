@@ -18,6 +18,7 @@ resources:
   - ./krr/ks.yaml
   - ./kube/ks.yaml
   - ./mealie/ks.yaml
+  - ./mindwtr/ks.yaml
   - ./miniflux/ks.yaml
   - ./ntfy/ks.yaml
   - ./paperless/ks.yaml
