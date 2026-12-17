@@ -19,9 +19,41 @@ spec:
         ensure: string | enum="present,absent" default="present"
         version: string
         schema: string
+      Account:
+        name: 'string | required=true pattern="^[a-z0-9]([a-z0-9-]*[a-z0-9])?$" maxLength=40'
+        connectionLimit: integer | default=-1
+      Permission:
+        name: string | required=true
+        type: string | enum="grant,revoke" default="grant"
+      DatabasePermissions:
+        connect: "[]Permission | default=[]"
+        create: "[]Permission | default=[]"
+        temporary: "[]Permission | default=[]"
+        all: "[]Permission | default=[]"
+      SchemaPermissions:
+        usage: "[]Permission | default=[]"
+        create: "[]Permission | default=[]"
+      Schema:
+        name: string | required=true
+        owner: string
+        ensure: string | enum="present,absent" default="present"
+        permissions: "SchemaPermissions | default={}"
+      ClientContainer:
+        name: string | required=true
+        accounts: '[]string | default=["owner"] minItems=1 maxItems=17 uniqueItems=true'
+        init: boolean | default=false
+      Client:
+        name: 'string | required=true pattern="^[a-z0-9]([a-z0-9-]*[a-z0-9])?$" maxLength=40'
+        containers: '[]ClientContainer | required=true minItems=1 maxItems=16'
     spec:
-      owner: 'string | default="${schema.metadata.name}" immutable=true'
+      owner: 'string | default="" immutable=true pattern="^([a-z0-9]([a-z0-9-]*[a-z0-9])?)?$"'
+      mode: 'string | enum="transaction,session,direct" default="transaction"'
+      host: 'string | default=""'
       extensions: "[]Extension | default=[]"
+      accounts: "[]Account | default=[] maxItems=16"
+      permissions: "DatabasePermissions | default={}"
+      schemas: "[]Schema | default=[]"
+      clients: "[]Client | default=[] maxItems=16"
   resources:
     - id: role
       readyWhen:
@@ -30,21 +62,47 @@ spec:
         apiVersion: postgresql.cnpg.io/v1
         kind: DatabaseRole
         metadata:
-          name: postgres-${schema.spec.owner}
+          name: 'postgres-${schema.spec.owner != "" ? schema.spec.owner : schema.metadata.name}'
           namespace: postgres
           labels:
             app.kubernetes.io/name: ${schema.metadata.name}
           annotations:
+            kro.run/deletion-policy: Orphaned
             kustomize.toolkit.fluxcd.io/prune: disabled
         spec:
           cluster:
             name: postgres
-          name: ${schema.spec.owner}
+          name: '${schema.spec.owner != "" ? schema.spec.owner : schema.metadata.name}'
           comment: "${schema.metadata.name} user"
           login: true
           superuser: false
+          databaseRoleReclaimPolicy: retain
+          password:
+            mode: setNull
+    - id: accounts
+      forEach:
+        - account: ${schema.spec.accounts}
+      readyWhen:
+        - ${each.status.applied == true}
+      template:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: DatabaseRole
+        metadata:
+          name: postgres-${schema.metadata.name}-${account.name}
+          namespace: postgres
+          labels:
+            app.kubernetes.io/name: ${schema.metadata.name}
+        spec:
+          cluster:
+            name: postgres
+          name: ${schema.metadata.name}-${account.name}
+          login: true
+          superuser: false
+          bypassrls: false
+          connectionLimit: ${account.connectionLimit}
           databaseRoleReclaimPolicy: delete
-          disablePassword: true
+          password:
+            mode: setNull
     - id: database
       readyWhen:
         - ${database.status.applied == true}
@@ -57,13 +115,18 @@ spec:
           labels:
             app.kubernetes.io/name: ${schema.metadata.name}
           annotations:
+            kro.run/deletion-policy: Orphaned
             kustomize.toolkit.fluxcd.io/prune: disabled
         spec:
+          databaseReclaimPolicy: retain
           name: ${schema.metadata.name}
           owner: ${role.spec.name}
           cluster:
             name: postgres
           extensions: ${schema.spec.extensions}
+          permissions: ${schema.spec.permissions}
+          schemas: ${schema.spec.schemas}
+    # Keep the existing singleton resource ID and Secret name during the upgrade.
     - id: connection
       template:
         apiVersion: v1
@@ -73,8 +136,145 @@ spec:
           namespace: ${schema.metadata.namespace}
           labels:
             app.kubernetes.io/name: ${schema.metadata.name}
-          annotations:
-            kustomize.toolkit.fluxcd.io/prune: disabled
         type: Opaque
-        stringData:
-          url: postgresql://${schema.spec.owner}@pooler-rw.postgres.svc:5432/${schema.metadata.name}?sslmode=verify-full&sslcert=/var/run/secrets/postgresql/tls.crt&sslkey=/var/run/secrets/postgresql/tls.key&sslrootcert=/var/run/secrets/root-ca/ca.crt
+        data:
+          url: >-
+            ${base64.encode(bytes("postgresql://" + role.spec.name + "@" + (schema.spec.host != "" ? schema.spec.host : {"transaction":"pooler-rw.postgres.svc","session":"pooler-rw-se.postgres.svc","direct":"postgres-rw.postgres.svc"}[schema.spec.mode]) + ":5432/" + database.spec.name + "?sslmode=verify-full&sslcert=/var/run/secrets/postgresql/tls.crt&sslkey=/var/run/secrets/postgresql/tls.key&sslrootcert=/var/run/secrets/root-ca/ca.crt"))}
+    - id: accountConnections
+      forEach:
+        - account: ${schema.spec.accounts}
+      template:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: ${schema.metadata.name}-postgres-${account.name}
+          namespace: ${schema.metadata.namespace}
+          labels:
+            app.kubernetes.io/name: ${schema.metadata.name}
+        type: Opaque
+        data:
+          url: >-
+            ${base64.encode(bytes("postgresql://" + schema.metadata.name + "-" + account.name + "@" + (schema.spec.host != "" ? schema.spec.host : {"transaction":"pooler-rw.postgres.svc","session":"pooler-rw-se.postgres.svc","direct":"postgres-rw.postgres.svc"}[schema.spec.mode]) + ":5432/" + database.spec.name + "?sslmode=verify-full&sslcert=/var/run/secrets/postgresql-" + account.name + "/tls.crt&sslkey=/var/run/secrets/postgresql-" + account.name + "/tls.key&sslrootcert=/var/run/secrets/root-ca/ca.crt"))}
+    - id: clientIdentities
+      forEach:
+        - client: ${schema.spec.clients}
+      template:
+        apiVersion: v1
+        kind: ServiceAccount
+        metadata:
+          name: postgres-db-${schema.metadata.name}.${client.name}
+          namespace: ${schema.metadata.namespace}
+        automountServiceAccountToken: false
+    - id: requestRoles
+      forEach:
+        - client: ${schema.spec.clients}
+      template:
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: RoleBinding
+        metadata:
+          name: postgres-db-${schema.metadata.name}.${client.name}
+          namespace: ${schema.metadata.namespace}
+        roleRef:
+          apiGroup: rbac.authorization.k8s.io
+          kind: ClusterRole
+          name: postgres-workload-request
+        subjects:
+          - kind: ServiceAccount
+            name: postgres-db-${schema.metadata.name}.${client.name}
+            namespace: ${schema.metadata.namespace}
+    # A separate exact-CN approval policy for each requested role. An account
+    # not requested by any client gets no issuance policy.
+    - id: approvalPolicies
+      forEach:
+        - alias: '${(["owner"] + schema.spec.accounts.map(a, a.name)).filter(a, schema.spec.clients.exists(c, c.containers.exists(t, a in t.accounts)))}'
+      template:
+        apiVersion: policy.cert-manager.io/v1alpha1
+        kind: CertificateRequestPolicy
+        metadata:
+          name: postgres-db.${schema.metadata.namespace}.${schema.metadata.name}.${alias}
+        spec:
+          selector:
+            issuerRef:
+              group: cert-manager.io
+              kind: ClusterIssuer
+              name: postgres-workload-ca
+          allowed:
+            commonName:
+              value: '${alias == "owner" ? role.spec.name : schema.metadata.name + "-" + alias}'
+              required: true
+            isCA: false
+            usages:
+              - client auth
+          constraints:
+            maxDuration: 24h
+    - id: approvalRoles
+      forEach:
+        - alias: '${(["owner"] + schema.spec.accounts.map(a, a.name)).filter(a, schema.spec.clients.exists(c, c.containers.exists(t, a in t.accounts)))}'
+      template:
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: ClusterRole
+        metadata:
+          name: postgres-db.${schema.metadata.namespace}.${schema.metadata.name}.${alias}
+        rules:
+          - apiGroups: ["policy.cert-manager.io"]
+            resources: ["certificaterequestpolicies"]
+            resourceNames:
+              - postgres-db.${schema.metadata.namespace}.${schema.metadata.name}.${alias}
+            verbs: ["use"]
+    - id: approvalBindings
+      forEach:
+        - alias: '${(["owner"] + schema.spec.accounts.map(a, a.name)).filter(a, schema.spec.clients.exists(c, c.containers.exists(t, a in t.accounts)))}'
+      template:
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: ClusterRoleBinding
+        metadata:
+          name: postgres-db.${schema.metadata.namespace}.${schema.metadata.name}.${alias}
+        roleRef:
+          apiGroup: rbac.authorization.k8s.io
+          kind: ClusterRole
+          name: postgres-db.${schema.metadata.namespace}.${schema.metadata.name}.${alias}
+        subjects: >-
+          ${schema.spec.clients.filter(c, c.containers.exists(t, alias in t.accounts)).map(c, {"kind":"ServiceAccount","name":"postgres-db-" + schema.metadata.name + "." + c.name,"namespace":schema.metadata.namespace})}
+    - id: mutationBinding
+      includeWhen:
+        - ${size(schema.spec.clients) > 0}
+      template:
+        apiVersion: admissionregistration.k8s.io/v1beta1
+        kind: MutatingAdmissionPolicyBinding
+        metadata:
+          name: postgres-db.${schema.metadata.namespace}.${schema.metadata.name}
+        spec:
+          policyName: postgres-client-mounts
+          paramRef:
+            name: ${schema.metadata.name}
+            namespace: ${schema.metadata.namespace}
+            parameterNotFoundAction: Deny
+          matchResources:
+            namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: ${schema.metadata.namespace}
+            objectSelector:
+              matchLabels:
+                postgres.naktis.eu/database: ${schema.metadata.name}
+    - id: validationBinding
+      includeWhen:
+        - ${size(schema.spec.clients) > 0}
+      template:
+        apiVersion: admissionregistration.k8s.io/v1
+        kind: ValidatingAdmissionPolicyBinding
+        metadata:
+          name: postgres-db.${schema.metadata.namespace}.${schema.metadata.name}
+        spec:
+          policyName: postgres-client-mounts
+          validationActions: [Deny]
+          paramRef:
+            name: ${schema.metadata.name}
+            namespace: ${schema.metadata.namespace}
+            parameterNotFoundAction: Deny
+          matchResources:
+            namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: ${schema.metadata.namespace}
+            objectSelector:
+              matchLabels:
+                postgres.naktis.eu/database: ${schema.metadata.name}

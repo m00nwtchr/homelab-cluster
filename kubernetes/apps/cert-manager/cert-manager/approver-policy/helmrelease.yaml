@@ -1,0 +1,27 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: cert-manager-approver-policy
+spec:
+  interval: 5m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: v0.29.0
+  url: oci://quay.io/jetstack/charts/cert-manager-approver-policy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: cert-manager-approver-policy
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: cert-manager-approver-policy
+  values:
+    app:
+      approveSignerNames:
+        - clusterissuers.cert-manager.io/postgres-workload-ca

@@ -10,7 +10,10 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   components:
-    - ../../../../components/database
+    - ../../../../components/database/admission
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   path: ./kubernetes/apps/default/atuin/app
   postBuild:

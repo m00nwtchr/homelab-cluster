@@ -50,3 +50,13 @@ metadata:
 spec:
   ca:
     secretName: *name
+---
+# Separate approval path using the existing PostgreSQL client CA. The original
+# issuer remains temporarily for clients not yet migrated.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: postgres-workload-ca
+spec:
+  ca:
+    secretName: postgres-client-ca

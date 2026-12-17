@@ -27,3 +27,4 @@ spec:
     config:
       featureGates:
         CELOmitFunction: true
+        DeletionPolicy: true

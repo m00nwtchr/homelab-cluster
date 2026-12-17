@@ -5,3 +5,4 @@ kind: Kustomization
 resources:
   - ./kopiurbackup-rgd.yaml
   - ./postgresdatabase-rgd.yaml
+  - ./postgres-client-admission.yaml
