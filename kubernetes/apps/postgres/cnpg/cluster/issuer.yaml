@@ -1,0 +1,11 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/cert-manager.io/issuer_v1.json
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: postgres-client-ca
+  namespace: postgres
+spec:
+  ca:
+    # The existing CA keypair is already reflected into this namespace.
+    secretName: postgres-client-ca

@@ -53,7 +53,7 @@ spec:
   commonName: streaming_replica
   issuerRef:
     name: postgres-client-ca
-    kind: ClusterIssuer
+    kind: Issuer
     group: cert-manager.io
 ---
 # yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/cert-manager.io/certificate_v1.json
@@ -105,5 +105,5 @@ spec:
   commonName: pooler-rw
   issuerRef:
     name: postgres-client-ca
-    kind: ClusterIssuer
+    kind: Issuer
     group: cert-manager.io

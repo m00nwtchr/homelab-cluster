@@ -26,8 +26,8 @@ spec:
   values:
     crds:
       enabled: true
-    # PostgreSQL clients, replication and pooler requests are approved only
-    # by approver-policy. Keep other issuer approval behavior unchanged.
+    # The workload ClusterIssuer is approved only by approver-policy.
+    # The namespaced PostgreSQL infrastructure Issuer uses the default approver.
     approveSignerNames:
       - issuers.cert-manager.io/*
       - clusterissuers.cert-manager.io/selfsigned

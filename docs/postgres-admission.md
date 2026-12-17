@@ -78,8 +78,17 @@ trusted actors. Mounts restrict accidental exposure to other containers, not
 compromised privileged Pods. The approval policies reject undesired subject
 fields, CA certificates and excessive lifetimes. New workload certificates are
 limited to 24h. The existing replication and pooler Certificates retain their
-existing names, CNs, Secret references and renewal durations under explicit
-controller-only policies.
+existing names, CNs, Secret references and renewal durations through
+the default cert-manager approver via a namespaced `Issuer/postgres-client-ca`
+in `postgres`. Both issuers share the same existing CA keypair, which is
+already reflected into the PostgreSQL namespace. The workload `ClusterIssuer`
+remains exclusive to approver-policy.
+
+The `postgres` namespace is privileged: the default approver will approve
+requests for its namespaced Issuer, so restrict creation of Certificates and
+CertificateRequests, access to the CA Secret, and Pod creation in that namespace
+to trusted infrastructure identities. Namespace scoping is not a separate CA
+or a restriction on certificate subjects.
 
 ## Migration inventory
 
@@ -115,15 +124,18 @@ may temporarily fail to mount. Schedule a maintenance window.
    CSI socket/driver registration, KRO binding generation, and Flux patch
    order/substitution. Verify the app-template default SA, Immich server SA,
    Forgejo init name, and Grafana/LiteLLM operator-generated Pod templates.
-2. Before disabling default approval for the PostgreSQL signer, ensure its
-   new approver-policy controller, replication and pooler policies, and
-   workload driver are ready; inspect current cert expiry. Flux dependencies
-   order application changes after the new policy and driver infrastructure,
-   but do not make Helm controller rollover and all Pod replacements atomic.
-3. Check that the actual cert-manager controller identity and CertificateRequest
-   owner references match the infrastructure guard, then verify issuance and
-   renewal of both infrastructure Certificates. Check that the default
-   approver cannot approve the PostgreSQL signer, and the scoped approver can.
+2. Verify the reflected CA Secret in `postgres` and the namespaced
+   `Issuer/postgres-client-ca` are ready. Verify the replication and pooler
+   Certificates reference this Issuer. Inspect current cert expiry. Ensure the
+   workload approver-policy controller and driver are ready before disabling
+   default approval for the workload ClusterIssuer. Flux dependencies order
+   application changes after the new approver and driver, but do not make the
+   controller rollover and all Pod replacements atomic.
+3. Verify issuance and renewal of both infrastructure Certificates through
+   the default approver. Check that the default approver can approve
+   `issuers.cert-manager.io/postgres.postgres-client-ca` but cannot approve
+   `clusterissuers.cert-manager.io/postgres-client-ca`. Verify approver-policy
+   has the inverse permission for these two signers.
 4. Verify each PostgresDatabase is Ready with its exact CN approval roles and
    bindings. Replace all legacy client Pods, checking readiness, CSI volume
    attributes, actual container mount isolation and application connectivity.
@@ -136,7 +148,7 @@ may temporarily fail to mount. Schedule a maintenance window.
 6. Confirm Dragonfly and all other issuers still work.
 
 Rollback must restore the former application wiring and the legacy default
-approval for the PostgreSQL signer together (temporarily reopening the old
+approval for the PostgreSQL ClusterIssuer together (temporarily reopening the old
 trust boundary). Never delete PostgresDatabase instances as a rollback.
 Keep historical Flux ownership/pruning protections until resource ownership
 has been independently verified. Database and owner retain/Orphaned semantics

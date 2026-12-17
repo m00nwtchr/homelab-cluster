@@ -40,7 +40,7 @@ class PostgresAdmission(unittest.TestCase):
         self.assertEqual(resources["approvalPolicies"]["spec"]["allowed"]["usages"], ["client auth"])
         self.assertTrue(resources["approvalPolicies"]["spec"]["allowed"]["commonName"]["required"])
         self.assertFalse(resources["approvalPolicies"]["spec"]["allowed"]["isCA"])
-        self.assertEqual(resources["approvalPolicies"]["spec"]["selector"]["issuerRef"]["name"], "postgres-client-ca")
+        self.assertEqual(resources["approvalPolicies"]["spec"]["selector"]["issuerRef"], {"name": "postgres-client-ca", "kind": "ClusterIssuer", "group": "cert-manager.io"})
         self.assertEqual(resources["approvalRoles"]["rules"][0]["verbs"], ["use"])
         self.assertEqual(resources["requestRoles"]["subjects"][0]["kind"], "ServiceAccount")
         self.assertNotIn("ServiceAccount", {r["kind"] for r in resources.values()})
@@ -105,16 +105,32 @@ class PostgresAdmission(unittest.TestCase):
             yaml.safe_load(patch["patch"])
 
     def test_infrastructure_renewal(self):
-        path = CM + "postgres-approval/infrastructure.yaml"
-        infrastructure = [d for d in docs(path) if d["kind"] == "CertificateRequestPolicy"]
-        self.assertEqual({p["spec"]["allowed"]["commonName"]["value"] for p in infrastructure}, {"pooler-rw", "streaming_replica"})
-        for p in infrastructure:
-            self.assertEqual(p["spec"]["selector"]["issuerRef"]["name"], "postgres-client-ca")
-            self.assertEqual(p["spec"]["allowed"]["usages"], ["client auth"])
-        issuer = one(CM + "app/postgres.yaml", "ClusterIssuer", "postgres-client-ca")
+        cnpg = "kubernetes/apps/postgres/cnpg/cluster/"
+        issuer = one(cnpg + "issuer.yaml", "Issuer", "postgres-client-ca")
+        self.assertEqual(issuer["metadata"]["namespace"], "postgres")
         self.assertEqual(issuer["spec"]["ca"]["secretName"], "postgres-client-ca")
-        self.assertEqual([d["metadata"]["name"] for d in docs(CM + "app/postgres.yaml") if d["kind"] == "ClusterIssuer"], ["postgres-client-ca"])
-        self.assertEqual(one(path, "ClusterRoleBinding", "postgres-infrastructure-approval")["subjects"], [{"kind":"ServiceAccount","name":"cert-manager","namespace":"cert-manager"}])
+        self.assertIn("issuer.yaml", docs(cnpg + "kustomization.yaml")[0]["resources"])
+        certificates = {d["metadata"]["name"]: d for d in docs(cnpg + "certificate.yaml")}
+        for name, cn in (("postgres-client-cert", "streaming_replica"), ("pooler-client-cert", "pooler-rw")):
+            spec = certificates[name]["spec"]
+            self.assertEqual(spec["issuerRef"], {"name": "postgres-client-ca", "kind": "Issuer", "group": "cert-manager.io"})
+            self.assertEqual(spec["commonName"], cn)
+            self.assertEqual(spec["secretName"], name)
+            self.assertEqual(spec["usages"], ["client auth"])
+        for name in ("postgres-server-cert", "pooler-server-cert"):
+            self.assertEqual(certificates[name]["spec"]["issuerRef"]["name"], "postgres-server-ca")
+            self.assertEqual(certificates[name]["spec"]["issuerRef"]["kind"], "Issuer")
+        cluster_issuer = one(CM + "app/postgres.yaml", "ClusterIssuer", "postgres-client-ca")
+        self.assertEqual(cluster_issuer["spec"]["ca"]["secretName"], issuer["spec"]["ca"]["secretName"])
+        ca = one(CM + "app/postgres.yaml", "Certificate", "postgres-client-ca")
+        self.assertEqual(ca["spec"]["secretTemplate"]["annotations"]["reflector.v1.k8s.emberstack.com/reflection-allowed-namespaces"], "postgres")
+        signers = one(CM + "app/helmrelease.yaml", "HelmRelease", "cert-manager")["spec"]["values"]["approveSignerNames"]
+        self.assertIn("issuers.cert-manager.io/*", signers)
+        self.assertNotIn("clusterissuers.cert-manager.io/postgres-client-ca", signers)
+        self.assertFalse((ROOT / (CM + "postgres-approval/infrastructure.yaml")).exists())
+        self.assertNotIn("postgres-approval", [d["metadata"]["name"] for d in docs(CM + "ks.yaml")])
+        kro_config = one("kubernetes/apps/kro-system/kro/ks.yaml", "Kustomization", "kro-config")
+        self.assertIn({"name": "cert-manager-approver-policy", "namespace": "cert-manager"}, kro_config["spec"]["dependsOn"])
 
     def test_external_account_and_namespace(self):
         rgd = one(KRO + "postgresdatabase-rgd.yaml", "ResourceGraphDefinition", "postgresdatabase")
