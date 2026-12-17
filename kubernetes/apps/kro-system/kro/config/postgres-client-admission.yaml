@@ -20,9 +20,12 @@ spec:
   failurePolicy: Fail
   reinvocationPolicy: IfNeeded
   variables:
+    - name: clientName
+      expression: |-
+        has(object.metadata.labels) && "postgres.naktis.eu/client" in object.metadata.labels ? object.metadata.labels["postgres.naktis.eu/client"] : "app"
     - name: client
       expression: |-
-        params.spec.clients.filter(c, object.spec.serviceAccountName == "postgres-db-" + params.metadata.name + "." + c.name)[0]
+        params.spec.clients.filter(c, c.name == variables.clientName && c.serviceAccount == object.spec.serviceAccountName)[0]
     - name: aliases
       expression: |-
         (["owner"] + params.spec.accounts.map(a, a.name)).filter(a, variables.client.containers.exists(t, a in t.accounts))
@@ -130,9 +133,12 @@ spec:
           - pods/ephemeralcontainers
   failurePolicy: Fail
   variables:
+    - name: clientName
+      expression: |-
+        has(object.metadata.labels) && "postgres.naktis.eu/client" in object.metadata.labels ? object.metadata.labels["postgres.naktis.eu/client"] : "app"
     - name: client
       expression: |-
-        params.spec.clients.filter(c, object.spec.serviceAccountName == "postgres-db-" + params.metadata.name + "." + c.name)[0]
+        params.spec.clients.filter(c, c.name == variables.clientName && c.serviceAccount == object.spec.serviceAccountName)[0]
     - name: aliases
       expression: |-
         (["owner"] + params.spec.accounts.map(a, a.name)).filter(a, variables.client.containers.exists(t, a in t.accounts))
@@ -147,8 +153,8 @@ spec:
         params.spec.owner != "" ? params.spec.owner : params.metadata.name
   validations:
     - expression: |-
-        size(params.spec.clients.filter(c, object.spec.serviceAccountName == "postgres-db-" + params.metadata.name + "." + c.name)) == 1
-      message: A unique PostgresDatabase client ServiceAccount is required
+        size(params.spec.clients.filter(c, c.name == variables.clientName && c.serviceAccount == object.spec.serviceAccountName)) == 1
+      message: The selected PostgresDatabase client must authorize this existing ServiceAccount
     - expression: |-
         variables.client.containers.all(t, t.accounts.all(a, a == "owner" || params.spec.accounts.exists(x, x.name == a)))
       message: Client references an unknown database account
@@ -234,17 +240,14 @@ spec:
         has(object.spec.volumes) && object.spec.volumes.exists(v, has(v.csi) && v.csi.driver == "postgres.csi.cert-manager.io")
   validations:
     - expression: |-
-        !variables.optedIn || (variables.hasSecureVolume && object.spec.serviceAccountName.startsWith("postgres-db-" + object.metadata.labels["postgres.naktis.eu/database"] + "."))
-      message: Postgres client binding or dedicated ServiceAccount not ready
+        !variables.optedIn || (variables.hasSecureVolume && has(object.spec.serviceAccountName) && object.spec.serviceAccountName != "default")
+      message: Postgres client binding or application ServiceAccount not ready
     - expression: |-
         !variables.hasSecureVolume || variables.optedIn
       message: Postgres CSI driver requires a PostgresDatabase opt-in
     - expression: |-
         !variables.optedIn || !has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.csi) || !has(v.csi.volumeAttributes) || !("csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes) || v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] != "postgres-client-ca")
       message: An opted-in workload must not use the legacy Postgres issuer
-    - expression: |-
-        !has(object.spec.serviceAccountName) || !object.spec.serviceAccountName.startsWith("postgres-db-") || variables.optedIn
-      message: Dedicated database ServiceAccount requires a PostgresDatabase opt-in
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
@@ -260,6 +263,9 @@ kind: ValidatingAdmissionPolicy
 metadata:
   name: postgres-client-issuer
 spec:
+  paramKind:
+    apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
   matchConstraints:
     resourceRules:
       - apiGroups:
@@ -273,17 +279,8 @@ spec:
   failurePolicy: Fail
   validations:
     - expression: |-
-        !request.userInfo.username.matches("^system:serviceaccount:[^:]+:postgres-db-") || (object.spec.issuerRef.name == "postgres-workload-ca" && object.spec.issuerRef.kind == "ClusterIssuer" && object.spec.issuerRef.group == "cert-manager.io")
-      message: Dedicated database ServiceAccounts may only request from the Postgres workload issuer
----
-apiVersion: admissionregistration.k8s.io/v1
-kind: ValidatingAdmissionPolicyBinding
-metadata:
-  name: postgres-client-issuer
-spec:
-  policyName: postgres-client-issuer
-  validationActions:
-    - Deny
+        !params.spec.clients.exists(c, request.userInfo.username == "system:serviceaccount:" + params.metadata.namespace + ":" + c.serviceAccount) || (object.spec.issuerRef.name == "postgres-workload-ca" && object.spec.issuerRef.kind == "ClusterIssuer" && object.spec.issuerRef.group == "cert-manager.io")
+      message: Postgres-authorized ServiceAccounts may only request from the Postgres workload issuer in this namespace
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
@@ -307,8 +304,8 @@ spec:
         !has(object.spec.accounts) || object.spec.accounts.all(a, a.name != "owner" && size(object.metadata.name + "-" + a.name) <= 63 && size(object.spec.accounts.filter(x, x.name == a.name)) == 1)
       message: Account names must be distinct, fit PostgreSQL identifier length and cannot be owner
     - expression: |-
-        !has(object.spec.clients) || object.spec.clients.all(c, size(object.spec.clients.filter(x, x.name == c.name)) == 1 && c.containers.all(t, size(c.containers.filter(x, x.name == t.name && x.init == t.init)) == 1 && t.accounts.all(a, a == "owner" || (has(object.spec.accounts) && object.spec.accounts.exists(x, x.name == a)))))
-      message: Client names and container targets must be unique and account aliases must exist
+        !has(object.spec.clients) || object.spec.clients.all(c, c.serviceAccount != "default" && size(object.spec.clients.filter(x, x.name == c.name)) == 1 && c.containers.all(t, size(c.containers.filter(x, x.name == t.name && x.init == t.init)) == 1 && t.accounts.all(a, a == "owner" || (has(object.spec.accounts) && object.spec.accounts.exists(x, x.name == a)))))
+      message: Clients must specify a non-default ServiceAccount, unique names and valid account aliases
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding

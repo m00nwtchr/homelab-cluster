@@ -19,6 +19,7 @@ patches:
         host: "${DATABASE_HOST:=}"
         clients:
           - name: app
+            serviceAccount: ${DATABASE_SERVICE_ACCOUNT:=${APP}}
             containers:
               - name: ${DATABASE_CONTAINER:=app}
                 accounts:
@@ -33,20 +34,10 @@ patches:
       metadata:
         name: not-used
       spec:
-        postRenderers:
-          - kustomize:
-              patches:
-                - target:
-                    kind: (Deployment|StatefulSet)
-                  patch: |-
-                    - op: add
-                      path: /spec/template/spec/serviceAccountName
-                      value: postgres-db-${APP}.app
-                    - op: add
-                      path: /spec/template/metadata/labels/postgres.naktis.eu~1database
-                      value: ${APP}
         values:
           defaultPodOptions:
+            labels:
+              postgres.naktis.eu/database: ${APP}
             annotations:
               k8s.ksgate.org/postgres-ready: |
                 {

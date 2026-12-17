@@ -44,6 +44,7 @@ spec:
         init: boolean | default=false
       Client:
         name: 'string | required=true pattern="^[a-z0-9]([a-z0-9-]*[a-z0-9])?$" maxLength=40'
+        serviceAccount: 'string | required=true pattern="^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$" maxLength=253'
         containers: '[]ClientContainer | required=true minItems=1 maxItems=16'
     spec:
       owner: 'string | default="" immutable=true pattern="^([a-z0-9]([a-z0-9-]*[a-z0-9])?)?$"'
@@ -155,16 +156,27 @@ spec:
         data:
           url: >-
             ${base64.encode(bytes("postgresql://" + schema.metadata.name + "-" + account.name + "@" + (schema.spec.host != "" ? schema.spec.host : {"transaction":"pooler-rw.postgres.svc","session":"pooler-rw-se.postgres.svc","direct":"postgres-rw.postgres.svc"}[schema.spec.mode]) + ":5432/" + database.spec.name + "?sslmode=verify-full&sslcert=/var/run/secrets/postgresql-" + account.name + "/tls.crt&sslkey=/var/run/secrets/postgresql-" + account.name + "/tls.key&sslrootcert=/var/run/secrets/root-ca/ca.crt"))}
-    - id: clientIdentities
-      forEach:
-        - client: ${schema.spec.clients}
+    # ServiceAccounts are owned by the workload (app-template or otherwise).
+    # Install the issuer guard before granting CSR creation to those identities.
+    - id: issuerBinding
+      includeWhen:
+        - ${size(schema.spec.clients) > 0}
       template:
-        apiVersion: v1
-        kind: ServiceAccount
+        apiVersion: admissionregistration.k8s.io/v1
+        kind: ValidatingAdmissionPolicyBinding
         metadata:
-          name: postgres-db-${schema.metadata.name}.${client.name}
-          namespace: ${schema.metadata.namespace}
-        automountServiceAccountToken: false
+          name: postgres-issuer.${schema.metadata.namespace}.${schema.metadata.name}
+        spec:
+          policyName: postgres-client-issuer
+          validationActions: [Deny]
+          paramRef:
+            name: ${schema.metadata.name}
+            namespace: ${schema.metadata.namespace}
+            parameterNotFoundAction: Deny
+          matchResources:
+            namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: ${schema.metadata.namespace}
     - id: requestRoles
       forEach:
         - client: ${schema.spec.clients}
@@ -174,13 +186,15 @@ spec:
         metadata:
           name: postgres-db-${schema.metadata.name}.${client.name}
           namespace: ${schema.metadata.namespace}
+          annotations:
+            postgres.naktis.eu/issuer-guard: ${issuerBinding.metadata.name}
         roleRef:
           apiGroup: rbac.authorization.k8s.io
           kind: ClusterRole
           name: postgres-workload-request
         subjects:
           - kind: ServiceAccount
-            name: postgres-db-${schema.metadata.name}.${client.name}
+            name: ${client.serviceAccount}
             namespace: ${schema.metadata.namespace}
     # A separate exact-CN approval policy for each requested role. An account
     # not requested by any client gets no issuance policy.
@@ -234,7 +248,7 @@ spec:
           kind: ClusterRole
           name: postgres-db.${schema.metadata.namespace}.${schema.metadata.name}.${alias}
         subjects: >-
-          ${schema.spec.clients.filter(c, c.containers.exists(t, alias in t.accounts)).map(c, {"kind":"ServiceAccount","name":"postgres-db-" + schema.metadata.name + "." + c.name,"namespace":schema.metadata.namespace})}
+          ${schema.spec.clients.filter(c, c.containers.exists(t, alias in t.accounts)).map(c, {"kind":"ServiceAccount","name":c.serviceAccount,"namespace":schema.metadata.namespace})}
     - id: mutationBinding
       includeWhen:
         - ${size(schema.spec.clients) > 0}

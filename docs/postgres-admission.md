@@ -11,8 +11,9 @@ For an app-template HelmRelease containing **one Deployment or StatefulSet and
 one PostgreSQL client container**, replace `components/database` with
 `components/database/admission` in the Flux Kustomization and depend on
 `kro-system/kro-config`. The component provisions the same PostgresDatabase,
-sets the workload's dedicated ServiceAccount and selection label, and retains
-the existing scheduling gates. It does not configure any TLS volume itself.
+sets the workload's selection label, references the existing app-template
+ServiceAccount (normally the Helm release name), and retains the scheduling gates.
+It neither creates a ServiceAccount nor overrides one on the Pod. It does not configure any TLS volume itself.
 
 ```yaml
 components:
@@ -24,14 +25,16 @@ postBuild:
   substitute:
     APP: example
     DATABASE_CONTAINER: app # optional; defaults to app
+    DATABASE_SERVICE_ACCOUNT: example # optional; defaults to APP
     DATABASE_MODE: transaction # optional; transaction, session, direct
     DATABASE_HOST: "" # optional explicit override
 ```
 
-This helper targets all Deployment/StatefulSet objects from the release. Do not
-use it for a chart with multiple unrelated controllers, pre-existing dedicated
-ServiceAccounts with RBAC, or custom post-renderers without reviewing the final
-render. Use the manual component and declare `clients` explicitly instead:
+This helper sets the label through app-template defaultPodOptions. Do not use
+it for a chart with multiple unrelated controllers or controller-specific label
+overrides without reviewing the final render. Existing ServiceAccounts and
+post-renderers are left intact. Set DATABASE_SERVICE_ACCOUNT if the rendered
+ServiceAccount name differs from APP; the namespace default account is prohibited. Use the manual component and declare `clients` explicitly instead:
 
 ```yaml
 apiVersion: kro.run/v1alpha1
@@ -59,10 +62,12 @@ spec:
           - name: example-reader
   clients:
     - name: api
+      serviceAccount: example
       containers:
         - name: app
           accounts: [owner, reader]
     - name: worker
+      serviceAccount: example-worker
       containers:
         - name: migrate
           init: true
@@ -71,10 +76,15 @@ spec:
           accounts: [worker]
 ```
 
-The API pod uses label `postgres.naktis.eu/database: example` and ServiceAccount
-`postgres-db-example.api`; the worker uses the same label and
-`postgres-db-example.worker`. Set these on each intended Pod template (not only
-on the Deployment metadata). No other pod or sidecar should get a client key.
+The API pod uses labels `postgres.naktis.eu/database: example` and
+`postgres.naktis.eu/client: api` and its existing ServiceAccount `example`.
+The worker uses the same database label, client label `worker`, and its
+existing ServiceAccount `example-worker`. The client label defaults to
+`app` when omitted, as in the standard component. Set labels on the intended
+Pod template, not only on the Deployment metadata. Multiple client definitions
+may use the same existing ServiceAccount, but that identity then has certificate
+approval permissions for the union of their accounts; labels only scope mount
+injection. Use distinct workload identities if issuance permissions must differ. No other pod or sidecar should get a client key.
 The alias `owner` is reserved for the database owner. The other aliases refer
 to RGD-created roles named `<database>-<account>`. Grants can refer to any
 existing PostgreSQL role, but grants alone do not authorize certificate issuance.
@@ -99,14 +109,17 @@ implied by CONNECT or schema USAGE.
   changing the existing driver.
 - The per-database MAP/VAP bindings select only the database label in its own
   namespace and use the PostgresDatabase as parameters. Mutation resolves only
-  the dedicated client ServiceAccount, targets exact main/init container names,
+  the selected client and configured existing ServiceAccount, targets exact main/init container names,
   preserves existing mounts and volumes, and refuses conflicting certificate
   volumes or extra key mounts. Existing CA volumes may be shared by Dragonfly.
-- Kro creates the ServiceAccounts, namespaced CSR-create bindings, exact-CN
-  CertificateRequestPolicies and policy-use bindings. Issuance policy allows
-  client auth, no CA issuance, a 24h maximum, and no SANs. A request admission
-  policy limits the dedicated identities to the workload issuer. No blanket
-  CSR-create grant is given to all service accounts.
+- Kro creates namespaced CSR-create bindings, exact-CN
+  CertificateRequestPolicies and policy-use bindings for existing workload
+  ServiceAccounts. Issuance policy allows client auth, no CA issuance, a 24h
+  maximum, and no SANs. The per-database request admission binding limits
+  the declared identities to the workload issuer in their own namespace; the
+  CSR-create binding depends on the issuer binding. No blanket CSR-create
+  grant is given to all service accounts. Check whether an existing identity
+  legitimately requests certificates from other issuers before opting it in.
 - Per-client identities are per **pod**, not per container: containers within
   one pod are not a strong security boundary. Do not give untrusted principals
   Pod/Deployment creation in namespaces where they can select these accounts,
@@ -141,9 +154,9 @@ implied by CONNECT or schema USAGE.
    Check both DaemonSets are Ready on each node and their socket/data paths do
    not overlap. Check the RGD Ready condition and existing owner/database UIDs.
    Confirm the actual owner/db objects have retain and Orphaned policies.
-4. Reconcile only the Atuin pilot. Check the PostgresDatabase, its generated
-   ServiceAccount, policy, RoleBinding, ClusterRoleBinding, and both admission
-   bindings. Inspect the admission policy's status.typeChecking warnings.
+4. Reconcile only the Atuin pilot. Check the PostgresDatabase, the chart's
+   existing ServiceAccount, generated policy, RoleBinding, ClusterRoleBinding,
+   and the mount mutation, mount validation and issuer validation bindings. Inspect the admission policy's status.typeChecking warnings.
    Use `kubectl apply --dry-run=server -o yaml -f pod.yaml` on a test Pod with
    the Atuin identity and expected app container before rollout. It should
    have one `pg-client-owner` CSI volume and one root-ca volume, both mounted
@@ -152,7 +165,7 @@ implied by CONNECT or schema USAGE.
    must be denied. A hand-written volume with another common-name, issuer or
    key path must also fail.
 5. Check the actual CertificateRequest is created as
-   `system:serviceaccount:default:postgres-db-atuin.app`, with the exact
+   `system:serviceaccount:default:atuin`, with the exact
    expected CN and Approved only by approver-policy. In an isolated test
    namespace, verify a wrong CN, excessive duration, SAN, CA request and
    non-Postgres issuer are not issued. Confirm the application connects using

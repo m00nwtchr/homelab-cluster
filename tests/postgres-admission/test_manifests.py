@@ -29,6 +29,13 @@ class PostgresAdmission(unittest.TestCase):
         self.assertEqual(resources["approvalPolicies"]["spec"]["selector"]["issuerRef"]["name"], "postgres-workload-ca")
         self.assertEqual(resources["approvalRoles"]["rules"][0]["verbs"], ["use"])
         self.assertEqual(resources["requestRoles"]["subjects"][0]["kind"], "ServiceAccount")
+        self.assertNotIn("ServiceAccount", {r["kind"] for r in resources.values()})
+        self.assertEqual(resources["requestRoles"]["subjects"][0]["name"], "${client.serviceAccount}")
+        self.assertIn('"name":c.serviceAccount', resources["approvalBindings"]["subjects"])
+        self.assertIn("issuerBinding.metadata.name", resources["requestRoles"]["metadata"]["annotations"]["postgres.naktis.eu/issuer-guard"])
+        self.assertEqual(resources["issuerBinding"]["spec"]["policyName"], "postgres-client-issuer")
+        self.assertEqual(resources["issuerBinding"]["spec"]["paramRef"]["parameterNotFoundAction"], "Deny")
+
         for binding in ["mutationBinding", "validationBinding"]:
             spec = resources[binding]["spec"]
             self.assertEqual(spec["paramRef"]["parameterNotFoundAction"], "Deny")
@@ -55,6 +62,24 @@ class PostgresAdmission(unittest.TestCase):
         self.assertEqual(v["spec"]["validationActions"], ["Deny"])
         r = one(KRO + "postgres-client-admission.yaml", "ClusterRole", "postgres-workload-request")
         self.assertEqual(r["rules"], [{"apiGroups": ["cert-manager.io"], "resources": ["certificaterequests"], "verbs": ["create"]}])
+
+    def test_existing_service_account_is_preserved(self):
+        component = docs("kubernetes/components/database/admission/kustomization.yaml")[0]
+        patches = [yaml.safe_load(p["patch"]) for p in component["patches"]]
+        db = next(p for p in patches if p["kind"] == "PostgresDatabase")
+        helm = next(p for p in patches if p["kind"] == "HelmRelease")
+        self.assertEqual(db["spec"]["clients"][0]["serviceAccount"], "${DATABASE_SERVICE_ACCOUNT:=${APP}}")
+        self.assertNotIn("postRenderers", helm["spec"])
+        self.assertNotIn("serviceAccountName", str(helm))
+        self.assertNotIn("serviceAccount", helm["spec"]["values"])
+        self.assertIn("postgres.naktis.eu/database", helm["spec"]["values"]["defaultPodOptions"]["labels"])
+        for kind in ["MutatingAdmissionPolicy", "ValidatingAdmissionPolicy"]:
+            policy = one(KRO + "postgres-client-admission.yaml", kind, "postgres-client-mounts")
+            client = next(v for v in policy["spec"]["variables"] if v["name"] == "client")
+            self.assertIn("c.serviceAccount == object.spec.serviceAccountName", client["expression"])
+        issuer = one(KRO + "postgres-client-admission.yaml", "ValidatingAdmissionPolicy", "postgres-client-issuer")
+        self.assertEqual(issuer["spec"]["paramKind"]["kind"], "PostgresDatabase")
+        self.assertIn("c.serviceAccount", issuer["spec"]["validations"][0]["expression"])
 
     def test_component_does_not_inject_certificates(self):
         component = docs("kubernetes/components/database/admission/kustomization.yaml")[0]
