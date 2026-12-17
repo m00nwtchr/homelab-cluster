@@ -20,7 +20,7 @@ spec:
         version: string
         schema: string
       Account:
-        name: 'string | required=true pattern="^[a-z0-9]([a-z0-9-]*[a-z0-9])?$" maxLength=40'
+        name: string | required=true
         connectionLimit: integer | default=-1
       Permission:
         name: string | required=true
@@ -47,11 +47,11 @@ spec:
         serviceAccount: 'string | required=true pattern="^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$" maxLength=253'
         containers: '[]ClientContainer | required=true minItems=1 maxItems=16'
     spec:
-      owner: 'string | default="" immutable=true pattern="^([a-z0-9]([a-z0-9-]*[a-z0-9])?)?$"'
+      owner: 'string | default="" immutable=true'
       mode: 'string | enum="transaction,session,direct" default="transaction"'
       host: 'string | default=""'
       extensions: "[]Extension | default=[]"
-      accounts: "[]Account | default=[] maxItems=16"
+      accounts: "[]Account | default=[]"
       permissions: "DatabasePermissions | default={}"
       schemas: "[]Schema | default=[]"
       clients: "[]Client | default=[] maxItems=16"
@@ -69,7 +69,6 @@ spec:
             app.kubernetes.io/name: ${schema.metadata.name}
           annotations:
             kro.run/deletion-policy: Orphaned
-            kustomize.toolkit.fluxcd.io/prune: disabled
         spec:
           cluster:
             name: postgres
@@ -117,7 +116,6 @@ spec:
             app.kubernetes.io/name: ${schema.metadata.name}
           annotations:
             kro.run/deletion-policy: Orphaned
-            kustomize.toolkit.fluxcd.io/prune: disabled
         spec:
           databaseReclaimPolicy: retain
           name: ${schema.metadata.name}
@@ -127,35 +125,29 @@ spec:
           extensions: ${schema.spec.extensions}
           permissions: ${schema.spec.permissions}
           schemas: ${schema.spec.schemas}
-    # Keep the existing singleton resource ID and Secret name during the upgrade.
     - id: connection
-      template:
-        apiVersion: v1
-        kind: Secret
-        metadata:
-          name: ${schema.metadata.name}-postgres
-          namespace: ${schema.metadata.namespace}
-          labels:
-            app.kubernetes.io/name: ${schema.metadata.name}
-        type: Opaque
-        data:
-          url: >-
-            ${base64.encode(bytes("postgresql://" + role.spec.name + "@" + (schema.spec.host != "" ? schema.spec.host : {"transaction":"pooler-rw.postgres.svc","session":"pooler-rw-se.postgres.svc","direct":"postgres-rw.postgres.svc"}[schema.spec.mode]) + ":5432/" + database.spec.name + "?sslmode=verify-full&sslcert=/var/run/secrets/postgresql/tls.crt&sslkey=/var/run/secrets/postgresql/tls.key&sslrootcert=/var/run/secrets/root-ca/ca.crt"))}
-    - id: accountConnections
       forEach:
-        - account: ${schema.spec.accounts}
+        - account: >-
+            ${[{
+              "name": role.spec.name,
+              "secretName": schema.metadata.name + "-postgres",
+              "certificatePath": "/var/run/secrets/postgresql"
+            }] + schema.spec.accounts.map(a, {
+              "name": schema.metadata.name + "-" + a.name,
+              "secretName": schema.metadata.name + "-postgres-" + a.name,
+              "certificatePath": "/var/run/secrets/postgresql-" + a.name
+            })}
       template:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: ${schema.metadata.name}-postgres-${account.name}
+          name: ${account.secretName}
           namespace: ${schema.metadata.namespace}
           labels:
             app.kubernetes.io/name: ${schema.metadata.name}
         type: Opaque
-        data:
-          url: >-
-            ${base64.encode(bytes("postgresql://" + schema.metadata.name + "-" + account.name + "@" + (schema.spec.host != "" ? schema.spec.host : {"transaction":"pooler-rw.postgres.svc","session":"pooler-rw-se.postgres.svc","direct":"postgres-rw.postgres.svc"}[schema.spec.mode]) + ":5432/" + database.spec.name + "?sslmode=verify-full&sslcert=/var/run/secrets/postgresql-" + account.name + "/tls.crt&sslkey=/var/run/secrets/postgresql-" + account.name + "/tls.key&sslrootcert=/var/run/secrets/root-ca/ca.crt"))}
+        stringData:
+          url: 'postgresql://${account.name}@${schema.spec.host != "" ? schema.spec.host : {"transaction": "pooler-rw.postgres.svc", "session": "pooler-rw-se.postgres.svc", "direct": "postgres-rw.postgres.svc"}[schema.spec.mode]}:5432/${database.spec.name}?sslmode=verify-full&sslcert=${account.certificatePath}/tls.crt&sslkey=${account.certificatePath}/tls.key&sslrootcert=/var/run/secrets/root-ca/ca.crt'
     # ServiceAccounts are owned by the workload (app-template or otherwise).
     # Install the issuer guard before granting CSR creation to those identities.
     - id: issuerBinding

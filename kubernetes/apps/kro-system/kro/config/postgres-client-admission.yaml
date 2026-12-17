@@ -301,8 +301,11 @@ spec:
   failurePolicy: Fail
   validations:
     - expression: |-
-        !has(object.spec.accounts) || object.spec.accounts.all(a, a.name != "owner" && size(object.metadata.name + "-" + a.name) <= 63 && size(object.spec.accounts.filter(x, x.name == a.name)) == 1)
-      message: Account names must be distinct, fit PostgreSQL identifier length and cannot be owner
+        !has(object.spec.owner) || object.spec.owner == "" || object.spec.owner.matches("^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")
+      message: An explicit owner must be a literal role name, not a certificate subject wildcard
+    - expression: |-
+        !has(object.spec.accounts) || object.spec.accounts.all(a, a.name.matches("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$") && a.name != "owner" && size(object.metadata.name + "-" + a.name) <= 63 && size(object.spec.accounts.filter(x, x.name == a.name)) == 1)
+      message: Account names must be distinct DNS labels, fit PostgreSQL identifier length and cannot be owner
     - expression: |-
         !has(object.spec.clients) || object.spec.clients.all(c, c.serviceAccount != "default" && size(object.spec.clients.filter(x, x.name == c.name)) == 1 && c.containers.all(t, size(c.containers.filter(x, x.name == t.name && x.init == t.init)) == 1 && t.accounts.all(a, a == "owner" || (has(object.spec.accounts) && object.spec.accounts.exists(x, x.name == a)))))
       message: Clients must specify a non-default ServiceAccount, unique names and valid account aliases

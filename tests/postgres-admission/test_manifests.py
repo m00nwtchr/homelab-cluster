@@ -17,12 +17,26 @@ CM = "kubernetes/apps/cert-manager/cert-manager/"
 class PostgresAdmission(unittest.TestCase):
     def test_rgds_preserve_existing_resources(self):
         rgd = one(KRO + "postgresdatabase-rgd.yaml", "ResourceGraphDefinition", "postgresdatabase")
-        resources = {r["id"]: r["template"] for r in rgd["spec"]["resources"]}
-        self.assertEqual(resources["connection"]["metadata"]["name"], "${schema.metadata.name}-postgres")
+        definitions = {r["id"]: r for r in rgd["spec"]["resources"]}
+        resources = {id: r["template"] for id, r in definitions.items()}
+        self.assertEqual(rgd["spec"]["schema"]["spec"]["owner"], 'string | default="" immutable=true')
+        self.assertEqual(rgd["spec"]["schema"]["spec"]["host"], 'string | default=""')
+        self.assertEqual(rgd["spec"]["schema"]["spec"]["mode"], 'string | enum="transaction,session,direct" default="transaction"')
+        self.assertNotIn("accountConnections", resources)
+        self.assertEqual(resources["connection"]["metadata"]["name"], "${account.secretName}")
+        self.assertIn('schema.metadata.name + "-postgres"', definitions["connection"]["forEach"][0]["account"])
+        self.assertIn('schema.spec.accounts.map', definitions["connection"]["forEach"][0]["account"])
+        self.assertIn('schema.spec.host != ""', resources["connection"]["stringData"]["url"])
         self.assertNotIn("annotations", resources["connection"]["metadata"])
         self.assertEqual(resources["database"]["spec"]["databaseReclaimPolicy"], "retain")
         self.assertEqual(resources["role"]["spec"]["databaseRoleReclaimPolicy"], "retain")
-        self.assertEqual(resources["database"]["metadata"]["annotations"]["kro.run/deletion-policy"], "Orphaned")
+        for retained in ("database", "role"):
+            self.assertEqual(resources[retained]["metadata"]["annotations"], {"kro.run/deletion-policy": "Orphaned"})
+        self.assertEqual(resources["role"]["spec"]["password"]["mode"], "setNull")
+        self.assertEqual(resources["accounts"]["spec"]["password"]["mode"], "setNull")
+        self.assertEqual(resources["accounts"]["spec"]["databaseRoleReclaimPolicy"], "delete")
+        self.assertEqual(resources["database"]["spec"]["permissions"], "${schema.spec.permissions}")
+        self.assertEqual(resources["database"]["spec"]["schemas"], "${schema.spec.schemas}")
         self.assertEqual(resources["approvalPolicies"]["spec"]["allowed"]["usages"], ["client auth"])
         self.assertTrue(resources["approvalPolicies"]["spec"]["allowed"]["commonName"]["required"])
         self.assertFalse(resources["approvalPolicies"]["spec"]["allowed"]["isCA"])

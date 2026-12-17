@@ -154,6 +154,15 @@ implied by CONNECT or schema USAGE.
    Check both DaemonSets are Ready on each node and their socket/data paths do
    not overlap. Check the RGD Ready condition and existing owner/database UIDs.
    Confirm the actual owner/db objects have retain and Orphaned policies.
+   The RGD follows the latest supplied database definition: the owner and
+   additional connection Secrets are one `connection` collection. On the first
+   reconcile from the old singleton definition, verify the existing owner
+   Secret remains available (and its URL unchanged); check the collection
+   adoption/garbage-collection behavior before rolling workloads. Confirm
+   `stringData` reconciles correctly with kro's server-side apply. The RGD
+   itself retains Flux prune protection; the retained Database and owner
+   DatabaseRole use kro Orphaned plus CNPG retain, without child Flux prune
+   annotations.
 4. Reconcile only the Atuin pilot. Check the PostgresDatabase, the chart's
    existing ServiceAccount, generated policy, RoleBinding, ClusterRoleBinding,
    and the mount mutation, mount validation and issuer validation bindings. Inspect the admission policy's status.typeChecking warnings.
