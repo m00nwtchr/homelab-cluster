@@ -26,16 +26,14 @@ spec:
   values:
     crds:
       enabled: true
-    # Keep the existing issuers working during the PostgreSQL rollout, but
-    # never let the built-in approver approve postgres-workload-ca.
-    # Remove postgres-client-ca after the legacy client migration.
+    # PostgreSQL clients, replication and pooler requests are approved only
+    # by approver-policy. Keep other issuer approval behavior unchanged.
     approveSignerNames:
       - issuers.cert-manager.io/*
       - clusterissuers.cert-manager.io/selfsigned
       - clusterissuers.cert-manager.io/cluster-ca
       - clusterissuers.cert-manager.io/dfguard-client-ca
       - clusterissuers.cert-manager.io/letsencrypt-production-shortlived
-      - clusterissuers.cert-manager.io/postgres-client-ca
     replicaCount: 1
     dns01RecursiveNameservers: "https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
     dns01RecursiveNameserversOnly: true

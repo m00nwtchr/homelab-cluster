@@ -87,6 +87,12 @@ spec:
               name: *app
             patch: |
               - op: add
+                path: /spec/template/metadata/labels/postgres.naktis.eu~1database
+                value: infisical
+              - op: add
+                path: /spec/template/metadata/labels/postgres.naktis.eu~1client
+                value: app
+              - op: add
                 path: /spec/template/spec/securityContext
                 value:
                   runAsNonRoot: true
@@ -135,33 +141,11 @@ spec:
               spec:
                 template:
                   spec:
-                    containers:
-                      - name: infisical-standalone-postgres-infisical
-                        volumeMounts:
-                          - name: root-ca
-                            mountPath: /var/run/secrets/root-ca
-                            readOnly: true
-                          - name: postgres-certs
-                            mountPath: /var/run/secrets/postgresql
-                            readOnly: true
                     volumes:
                       - name: root-ca
                         configMap:
                           name: root-ca
                           defaultMode: 0440
-                      - name: postgres-certs
-                        csi:
-                          driver: csi.cert-manager.io
-                          readOnly: true
-                          volumeAttributes:
-                            csi.cert-manager.io/issuer-name: postgres-client-ca
-                            csi.cert-manager.io/issuer-kind: ClusterIssuer
-                            csi.cert-manager.io/key-algorithm: ECDSA
-                            csi.cert-manager.io/key-size: "384"
-                            csi.cert-manager.io/key-encoding: PKCS8
-                            csi.cert-manager.io/key-usages: client auth
-                            csi.cert-manager.io/common-name: ${APP}
-                            csi.cert-manager.io/dns-names: $${POD_NAME}.$${POD_NAMESPACE}.svc.cluster.local
           - target:
               group: apps
               version: v1

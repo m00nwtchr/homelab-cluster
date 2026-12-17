@@ -1,0 +1,26 @@
+---
+# Database and existing-client authorization without Helm workload labels.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+components:
+  - ../../manual
+patches:
+  - target:
+      group: kro.run
+      version: v1alpha1
+      kind: PostgresDatabase
+    patch: |-
+      apiVersion: kro.run/v1alpha1
+      kind: PostgresDatabase
+      metadata:
+        name: not-used
+      spec:
+        mode: ${DATABASE_MODE:=transaction}
+        host: "${DATABASE_HOST:=}"
+        clients:
+          - name: app
+            serviceAccount: ${DATABASE_SERVICE_ACCOUNT:=${APP}}
+            containers:
+              - name: ${DATABASE_CONTAINER:=app}
+                accounts:
+                  - owner

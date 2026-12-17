@@ -51,9 +51,10 @@ spec:
       database: blocky
       timescaledb: true
       postgresVersion: 1500
-      sslCertFile: /var/run/secrets/postgresql/tls.crt
-      sslKeyFile: /var/run/secrets/postgresql/tls.key
+      sslCertFile: /var/run/secrets/postgresql-grafana-read/tls.crt
+      sslKeyFile: /var/run/secrets/postgresql-grafana-read/tls.key
       sslmode: verify-full
       sslRootCertFile: /var/run/secrets/root-ca/ca.crt
     url: pooler-rw.postgres.svc:5432
     user: grafana-read
+

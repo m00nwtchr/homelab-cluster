@@ -14,6 +14,8 @@ spec:
     - ../../../../components/dragonfly
     - ../../../../components/secret
   dependsOn:
+    - name: kro-config
+      namespace: kro-system
     - name: litellm
       namespace: ai
   healthChecks:

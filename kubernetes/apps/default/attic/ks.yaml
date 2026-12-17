@@ -13,6 +13,9 @@ spec:
     - ../../../../components/database
     - ../../../../components/s3
     - ../../../../components/secret
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   path: ./kubernetes/apps/default/attic/app
   postBuild:

@@ -12,11 +12,15 @@ spec:
   components:
     - ../../../../components/database
     - ../../../../components/secret
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   path: ./kubernetes/apps/ai/memini/app
   postBuild:
     substitute:
       APP: *app
+      DATABASE_CONTAINER: main
       DATABASE_EXTENSIONS: |
         [
           { name: vector },

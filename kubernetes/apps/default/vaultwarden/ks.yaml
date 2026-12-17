@@ -17,6 +17,8 @@ spec:
     - ../../../../components/mail
     - ../../../../components/secret
   dependsOn:
+    - name: kro-config
+      namespace: kro-system
     - name: kopiur
       namespace: kopiur-system
   interval: 1h

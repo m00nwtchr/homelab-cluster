@@ -6,6 +6,11 @@ metadata:
   name: &name litellm
 spec:
   applyMode: file
+  serviceAccountName: litellm
+  automountServiceAccountToken: false
+  podLabels:
+    postgres.naktis.eu/database: litellm
+    postgres.naktis.eu/client: app
   image: ghcr.io/berriai/litellm-database:v1.109.1@sha256:932c54440654f8f8466a85887612d95dcfb04ae2fc01257844332f4bf3b96986
   replicas: 1
   route:
@@ -96,9 +101,8 @@ spec:
       persistentVolumeClaim:
         claimName: litellm
     - name: postgres-certs
-      secret:
-        secretName: litellm-postgres-client
-        defaultMode: 0440
+      emptyDir:
+        medium: Memory
     - name: root-ca
       configMap:
         name: root-ca
@@ -116,6 +120,7 @@ spec:
       mountPath: /app/chatgpt_tokens
     - name: postgres-certs
       mountPath: /var/run/secrets/postgresql
+      readOnly: true
     - name: root-ca
       mountPath: /var/run/secrets/root-ca
     - name: prisma-client

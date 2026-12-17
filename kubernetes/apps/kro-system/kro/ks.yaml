@@ -28,7 +28,7 @@ spec:
   components: []
   dependsOn:
     - name: kro
-    - name: cert-manager-approver-policy
+    - name: postgres-approval
       namespace: cert-manager
     - name: postgres-csi-driver
       namespace: cert-manager

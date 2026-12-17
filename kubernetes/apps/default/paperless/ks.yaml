@@ -19,6 +19,9 @@ spec:
     - ../../../../components/dragonfly/noproxy
     - ../../../../components/gatus/guarded
     - ../../../../components/keda-http
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   path: ./kubernetes/apps/default/paperless/app
   postBuild:

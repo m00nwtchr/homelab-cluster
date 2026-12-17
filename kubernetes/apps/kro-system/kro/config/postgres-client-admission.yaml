@@ -25,10 +25,10 @@ spec:
         has(object.metadata.labels) && "postgres.naktis.eu/client" in object.metadata.labels ? object.metadata.labels["postgres.naktis.eu/client"] : "app"
     - name: client
       expression: |-
-        params.spec.clients.filter(c, c.name == variables.clientName && c.serviceAccount == object.spec.serviceAccountName)[0]
+        params.spec.clients.filter(c, c.name == variables.clientName && c.serviceAccount == object.spec.serviceAccountName && (c.namespace != "" ? c.namespace : params.metadata.namespace) == request.namespace)[0]
     - name: aliases
       expression: |-
-        (["owner"] + params.spec.accounts.map(a, a.name)).filter(a, variables.client.containers.exists(t, a in t.accounts))
+        (["owner"] + params.spec.accounts.map(a, a.name) + params.spec.externalAccounts).filter(a, variables.client.containers.exists(t, a in t.accounts))
     - name: volumeNames
       expression: |-
         variables.aliases.map(a, "pg-client-" + a)
@@ -53,7 +53,7 @@ spec:
               csi: Object.spec.volumes.csi{
                 driver: "postgres.csi.cert-manager.io", readOnly: true,
                 volumeAttributes: {
-                  "csi.cert-manager.io/issuer-name": "postgres-workload-ca",
+                  "csi.cert-manager.io/issuer-name": "postgres-client-ca",
                   "csi.cert-manager.io/issuer-kind": "ClusterIssuer",
                   "csi.cert-manager.io/issuer-group": "cert-manager.io",
                   "csi.cert-manager.io/key-algorithm": "ECDSA",
@@ -61,7 +61,7 @@ spec:
                   "csi.cert-manager.io/key-encoding": "PKCS8",
                   "csi.cert-manager.io/key-usages": "client auth",
                   "csi.cert-manager.io/duration": "24h",
-                  "csi.cert-manager.io/common-name": a == "owner" ? variables.owner : params.metadata.name + "-" + a
+                  "csi.cert-manager.io/common-name": a == "owner" ? variables.owner : (a in params.spec.externalAccounts ? a : params.metadata.name + "-" + a)
                 }
               }
             }})
@@ -138,10 +138,10 @@ spec:
         has(object.metadata.labels) && "postgres.naktis.eu/client" in object.metadata.labels ? object.metadata.labels["postgres.naktis.eu/client"] : "app"
     - name: client
       expression: |-
-        params.spec.clients.filter(c, c.name == variables.clientName && c.serviceAccount == object.spec.serviceAccountName)[0]
+        params.spec.clients.filter(c, c.name == variables.clientName && c.serviceAccount == object.spec.serviceAccountName && (c.namespace != "" ? c.namespace : params.metadata.namespace) == request.namespace)[0]
     - name: aliases
       expression: |-
-        (["owner"] + params.spec.accounts.map(a, a.name)).filter(a, variables.client.containers.exists(t, a in t.accounts))
+        (["owner"] + params.spec.accounts.map(a, a.name) + params.spec.externalAccounts).filter(a, variables.client.containers.exists(t, a in t.accounts))
     - name: volumeNames
       expression: |-
         variables.aliases.map(a, "pg-client-" + a)
@@ -153,10 +153,10 @@ spec:
         params.spec.owner != "" ? params.spec.owner : params.metadata.name
   validations:
     - expression: |-
-        size(params.spec.clients.filter(c, c.name == variables.clientName && c.serviceAccount == object.spec.serviceAccountName)) == 1
+        size(params.spec.clients.filter(c, c.name == variables.clientName && c.serviceAccount == object.spec.serviceAccountName && (c.namespace != "" ? c.namespace : params.metadata.namespace) == request.namespace)) == 1
       message: The selected PostgresDatabase client must authorize this existing ServiceAccount
     - expression: |-
-        variables.client.containers.all(t, t.accounts.all(a, a == "owner" || params.spec.accounts.exists(x, x.name == a)))
+        variables.client.containers.all(t, t.accounts.all(a, a == "owner" || params.spec.accounts.exists(x, x.name == a) || a in params.spec.externalAccounts))
       message: Client references an unknown database account
     - expression: |-
         variables.client.containers.all(t, size(variables.client.containers.filter(x, x.name == t.name && x.init == t.init)) == 1)
@@ -169,7 +169,7 @@ spec:
       message: Expected root CA ConfigMap volume
     - expression: |-
         variables.aliases.all(a, variables.volumes.exists(v, v.name == "pg-client-" + a && has(v.csi) && v.csi.driver == "postgres.csi.cert-manager.io" && v.csi.readOnly && v.csi.volumeAttributes == {
-                "csi.cert-manager.io/issuer-name": "postgres-workload-ca",
+                "csi.cert-manager.io/issuer-name": "postgres-client-ca",
                 "csi.cert-manager.io/issuer-kind": "ClusterIssuer",
                 "csi.cert-manager.io/issuer-group": "cert-manager.io",
                 "csi.cert-manager.io/key-algorithm": "ECDSA",
@@ -177,7 +177,7 @@ spec:
                 "csi.cert-manager.io/key-encoding": "PKCS8",
                 "csi.cert-manager.io/key-usages": "client auth",
                 "csi.cert-manager.io/duration": "24h",
-                "csi.cert-manager.io/common-name": a == "owner" ? variables.owner : params.metadata.name + "-" + a
+                "csi.cert-manager.io/common-name": a == "owner" ? variables.owner : (a in params.spec.externalAccounts ? a : params.metadata.name + "-" + a)
               }))
       message: Postgres CSI volume must use the exact approved issuer, role and settings
     - expression: |-
@@ -240,14 +240,14 @@ spec:
         has(object.spec.volumes) && object.spec.volumes.exists(v, has(v.csi) && v.csi.driver == "postgres.csi.cert-manager.io")
   validations:
     - expression: |-
-        !variables.optedIn || (variables.hasSecureVolume && has(object.spec.serviceAccountName) && object.spec.serviceAccountName != "default")
+        !variables.optedIn || (variables.hasSecureVolume && "postgres.naktis.eu/client" in object.metadata.labels && has(object.spec.serviceAccountName) && object.spec.serviceAccountName != "default")
       message: Postgres client binding or application ServiceAccount not ready
     - expression: |-
         !variables.hasSecureVolume || variables.optedIn
       message: Postgres CSI driver requires a PostgresDatabase opt-in
     - expression: |-
-        !variables.optedIn || !has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.csi) || !has(v.csi.volumeAttributes) || !("csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes) || v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] != "postgres-client-ca")
-      message: An opted-in workload must not use the legacy Postgres issuer
+        !has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.csi) || v.csi.driver == "postgres.csi.cert-manager.io" || !has(v.csi.volumeAttributes) || !("csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes) || v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] != "postgres-client-ca")
+      message: Postgres client certificates require the workload-identity CSI driver
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
@@ -279,7 +279,7 @@ spec:
   failurePolicy: Fail
   validations:
     - expression: |-
-        !params.spec.clients.exists(c, request.userInfo.username == "system:serviceaccount:" + params.metadata.namespace + ":" + c.serviceAccount) || (object.spec.issuerRef.name == "postgres-workload-ca" && object.spec.issuerRef.kind == "ClusterIssuer" && object.spec.issuerRef.group == "cert-manager.io")
+        !params.spec.clients.exists(c, request.userInfo.username == "system:serviceaccount:" + (c.namespace != "" ? c.namespace : params.metadata.namespace) + ":" + c.serviceAccount) || (object.spec.issuerRef.name == "postgres-client-ca" && object.spec.issuerRef.kind == "ClusterIssuer" && object.spec.issuerRef.group == "cert-manager.io")
       message: Postgres-authorized ServiceAccounts may only request from the Postgres workload issuer in this namespace
 ---
 apiVersion: admissionregistration.k8s.io/v1
@@ -301,13 +301,16 @@ spec:
   failurePolicy: Fail
   validations:
     - expression: |-
-        !has(object.spec.owner) || object.spec.owner == "" || object.spec.owner.matches("^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")
+        !( (has(object.spec.owner) && object.spec.owner != "" ? object.spec.owner : object.metadata.name) in ["pooler-rw", "streaming_replica", "postgres"]) && (!has(object.spec.owner) || object.spec.owner == "" || (object.spec.owner.matches("^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$") && !(object.spec.owner in ["pooler-rw", "streaming_replica", "postgres"])))
       message: An explicit owner must be a literal role name, not a certificate subject wildcard
     - expression: |-
-        !has(object.spec.accounts) || object.spec.accounts.all(a, a.name.matches("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$") && a.name != "owner" && size(object.metadata.name + "-" + a.name) <= 63 && size(object.spec.accounts.filter(x, x.name == a.name)) == 1)
+        !has(object.spec.accounts) || object.spec.accounts.all(a, a.name.matches("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$") && a.name != "owner" && !((object.metadata.name + "-" + a.name) in ["pooler-rw", "streaming_replica", "postgres"]) && size(object.metadata.name + "-" + a.name) <= 63 && size(object.spec.accounts.filter(x, x.name == a.name)) == 1)
       message: Account names must be distinct DNS labels, fit PostgreSQL identifier length and cannot be owner
     - expression: |-
-        !has(object.spec.clients) || object.spec.clients.all(c, c.serviceAccount != "default" && size(object.spec.clients.filter(x, x.name == c.name)) == 1 && c.containers.all(t, size(c.containers.filter(x, x.name == t.name && x.init == t.init)) == 1 && t.accounts.all(a, a == "owner" || (has(object.spec.accounts) && object.spec.accounts.exists(x, x.name == a)))))
+        !has(object.spec.externalAccounts) || object.spec.externalAccounts.all(a, a.matches("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$") && !(a in ["owner", "pooler-rw", "streaming_replica", "postgres"]) && size(object.spec.externalAccounts.filter(x, x == a)) == 1 && (!has(object.spec.accounts) || object.spec.accounts.all(x, x.name != a)))
+      message: External account aliases must be distinct literal non-infrastructure roles
+    - expression: |-
+        !has(object.spec.clients) || object.spec.clients.all(c, c.serviceAccount != "default" && size(object.spec.clients.filter(x, x.name == c.name)) == 1 && c.containers.all(t, size(c.containers.filter(x, x.name == t.name && x.init == t.init)) == 1 && t.accounts.all(a, a == "owner" || (has(object.spec.accounts) && object.spec.accounts.exists(x, x.name == a)) || (has(object.spec.externalAccounts) && a in object.spec.externalAccounts))))
       message: Clients must specify a non-default ServiceAccount, unique names and valid account aliases
 ---
 apiVersion: admissionregistration.k8s.io/v1

@@ -40,13 +40,13 @@ class PostgresAdmission(unittest.TestCase):
         self.assertEqual(resources["approvalPolicies"]["spec"]["allowed"]["usages"], ["client auth"])
         self.assertTrue(resources["approvalPolicies"]["spec"]["allowed"]["commonName"]["required"])
         self.assertFalse(resources["approvalPolicies"]["spec"]["allowed"]["isCA"])
-        self.assertEqual(resources["approvalPolicies"]["spec"]["selector"]["issuerRef"]["name"], "postgres-workload-ca")
+        self.assertEqual(resources["approvalPolicies"]["spec"]["selector"]["issuerRef"]["name"], "postgres-client-ca")
         self.assertEqual(resources["approvalRoles"]["rules"][0]["verbs"], ["use"])
         self.assertEqual(resources["requestRoles"]["subjects"][0]["kind"], "ServiceAccount")
         self.assertNotIn("ServiceAccount", {r["kind"] for r in resources.values()})
         self.assertEqual(resources["requestRoles"]["subjects"][0]["name"], "${client.serviceAccount}")
         self.assertIn('"name":c.serviceAccount', resources["approvalBindings"]["subjects"])
-        self.assertIn("issuerBinding.metadata.name", resources["requestRoles"]["metadata"]["annotations"]["postgres.naktis.eu/issuer-guard"])
+        self.assertIn("issuerBinding.filter", resources["requestRoles"]["metadata"]["annotations"]["postgres.naktis.eu/issuer-guard"])
         self.assertEqual(resources["issuerBinding"]["spec"]["policyName"], "postgres-client-issuer")
         self.assertEqual(resources["issuerBinding"]["spec"]["paramRef"]["parameterNotFoundAction"], "Deny")
 
@@ -59,9 +59,9 @@ class PostgresAdmission(unittest.TestCase):
         cm = one(CM + "app/helmrelease.yaml", "HelmRelease", "cert-manager")
         signers = cm["spec"]["values"]["approveSignerNames"]
         self.assertNotIn("clusterissuers.cert-manager.io/*", signers)
-        self.assertNotIn("clusterissuers.cert-manager.io/postgres-workload-ca", signers)
+        self.assertNotIn("clusterissuers.cert-manager.io/postgres-client-ca", signers)
         ap = one(CM + "approver-policy/helmrelease.yaml", "HelmRelease", "cert-manager-approver-policy")
-        self.assertEqual(ap["spec"]["values"]["app"]["approveSignerNames"], ["clusterissuers.cert-manager.io/postgres-workload-ca"])
+        self.assertEqual(ap["spec"]["values"]["app"]["approveSignerNames"], ["clusterissuers.cert-manager.io/postgres-client-ca"])
         csi = one(CM + "postgres-csi-driver/helmrelease.yaml", "HelmRelease", "postgres-csi-driver")
         driver = csi["spec"]["values"]["app"]["driver"]
         self.assertEqual(driver["name"], "postgres.csi.cert-manager.io")
@@ -79,7 +79,8 @@ class PostgresAdmission(unittest.TestCase):
 
     def test_existing_service_account_is_preserved(self):
         component = docs("kubernetes/components/database/admission/kustomization.yaml")[0]
-        patches = [yaml.safe_load(p["patch"]) for p in component["patches"]]
+        manual = docs("kubernetes/components/database/admission/manual/kustomization.yaml")[0]
+        patches = [yaml.safe_load(p["patch"]) for p in component["patches"] + manual["patches"]]
         db = next(p for p in patches if p["kind"] == "PostgresDatabase")
         helm = next(p for p in patches if p["kind"] == "HelmRelease")
         self.assertEqual(db["spec"]["clients"][0]["serviceAccount"], "${DATABASE_SERVICE_ACCOUNT:=${APP}}")
@@ -97,11 +98,60 @@ class PostgresAdmission(unittest.TestCase):
 
     def test_component_does_not_inject_certificates(self):
         component = docs("kubernetes/components/database/admission/kustomization.yaml")[0]
-        self.assertIn("../manual", component["components"])
+        self.assertIn("./manual", component["components"])
         for patch in component["patches"]:
             self.assertNotIn("postgres-certs", patch["patch"])
             self.assertNotIn("volumeAttributes", patch["patch"])
             yaml.safe_load(patch["patch"])
+
+    def test_infrastructure_renewal(self):
+        path = CM + "postgres-approval/infrastructure.yaml"
+        infrastructure = [d for d in docs(path) if d["kind"] == "CertificateRequestPolicy"]
+        self.assertEqual({p["spec"]["allowed"]["commonName"]["value"] for p in infrastructure}, {"pooler-rw", "streaming_replica"})
+        for p in infrastructure:
+            self.assertEqual(p["spec"]["selector"]["issuerRef"]["name"], "postgres-client-ca")
+            self.assertEqual(p["spec"]["allowed"]["usages"], ["client auth"])
+        issuer = one(CM + "app/postgres.yaml", "ClusterIssuer", "postgres-client-ca")
+        self.assertEqual(issuer["spec"]["ca"]["secretName"], "postgres-client-ca")
+        self.assertEqual([d["metadata"]["name"] for d in docs(CM + "app/postgres.yaml") if d["kind"] == "ClusterIssuer"], ["postgres-client-ca"])
+        self.assertEqual(one(path, "ClusterRoleBinding", "postgres-infrastructure-approval")["subjects"], [{"kind":"ServiceAccount","name":"cert-manager","namespace":"cert-manager"}])
+
+    def test_external_account_and_namespace(self):
+        rgd = one(KRO + "postgresdatabase-rgd.yaml", "ResourceGraphDefinition", "postgresdatabase")
+        resources = {r["id"]: r["template"] for r in rgd["spec"]["resources"]}
+        self.assertEqual(rgd["spec"]["schema"]["spec"]["externalAccounts"], "[]string | default=[]")
+        self.assertIn("alias in schema.spec.externalAccounts", resources["approvalPolicies"]["spec"]["allowed"]["commonName"]["value"])
+        self.assertIn("c.namespace", resources["approvalBindings"]["subjects"])
+        blocky = docs("kubernetes/apps/dns/blocky/ks.yaml")[0]
+        patches = yaml.safe_load(blocky["spec"]["patches"][0]["patch"])
+        self.assertEqual(patches[0]["value"], ["grafana-read"])
+        self.assertEqual(patches[1]["value"]["namespace"], "observability")
+        self.assertEqual(patches[1]["value"]["serviceAccount"], "grafana-sa")
+        self.assertEqual(patches[1]["value"]["containers"][0]["accounts"], ["grafana-read"])
+
+    def test_all_enabled_clients_depend_on_admission(self):
+        apps = "ai/honcho ai/litellm ai/memini automation/home-assistant default/attic default/atuin default/dawarich default/mealie default/miniflux default/ntfy default/paperless default/vaultwarden default/vikunja dns/blocky fediverse/gotosocial gitea/forgejo infisical/infisical matrix/mautrix-meta media/autobrr media/bazarr media/immich media/lidarr media/prowlarr media/radarr media/seerr media/sonarr".split()
+        for app in apps:
+            with self.subTest(app=app):
+                d = next(d for d in docs(f"kubernetes/apps/{app}/ks.yaml") if any("components/database" in c for c in d["spec"].get("components", [])))
+                self.assertIn({"name":"kro-config","namespace":"kro-system"}, d["spec"]["dependsOn"])
+                self.assertTrue(any(c.endswith("components/database") or c.endswith("components/database/admission/manual") for c in d["spec"]["components"]))
+        self.assertIn("./admission", docs("kubernetes/components/database/kustomization.yaml")[0]["components"])
+
+    def test_pkcs12_helper_script(self):
+        import json, re
+        path = "kubernetes/apps/ai/litellm/app/postgres-pkcs12.yaml"
+        policy = one(path, "MutatingAdmissionPolicy", "litellm-postgres-pkcs12")
+        exp = policy["spec"]["mutations"][0]["jsonPatch"]["expression"]
+        script = json.loads(re.search(r'args: \[("(?:[^"\\]|\\.)*")\]', exp).group(1))
+        compile(script, "<pkcs12-sidecar>", "exec")
+        self.assertIn("BestAvailableEncryption(password)", script)
+        self.assertIn("os.replace", script)
+        proxy = docs("kubernetes/apps/ai/litellm/app/litellmproxy.yaml")[0]
+        self.assertEqual(proxy["spec"]["serviceAccountName"], "litellm")
+        cert = next(v for v in proxy["spec"]["volumes"] if v["name"] == "postgres-certs")
+        self.assertEqual(cert["emptyDir"]["medium"], "Memory")
+        self.assertNotIn("./certificate.yaml", docs("kubernetes/apps/ai/litellm/app/kustomization.yaml")[0]["resources"])
 
 if __name__ == "__main__":
     unittest.main()

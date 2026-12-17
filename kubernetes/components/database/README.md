@@ -1,46 +1,22 @@
 # Database component (kro)
 
-The existing component paths and Flux substitutions are unchanged. The default
-component includes the HelmRelease patch for cert-manager CSI mounts and ksgate
-annotations; `database/manual` provisions the same database without patching
-HelmRelease. Both now render one namespaced `kro.run/v1alpha1 PostgresDatabase`.
+The default component provisions a PostgresDatabase and authorizes certificate
+mounts through Kubernetes admission on the existing application ServiceAccount.
+Use `database/admission/manual` for charts needing explicit Pod labels;
+`database/manual` provisions only the database.
 
-| Input | Meaning | Default |
-| --- | --- | --- |
-| `APP` | PostgreSQL database name and instance name | required |
-| `DATABASE_OWNER` | PostgreSQL login role and TLS certificate common name | `APP` |
-| `DATABASE_EXTENSIONS` | CNPG extension list (YAML flow list, including multiline lists) | `[]` |
+Refer to [the PostgreSQL admission cutover guide](../../../docs/postgres-admission.md)
+for substitutions, per-container and external-account configuration, and rollout
+checks. Existing database/owner reclaim policies, URL Secret names and TLS paths
+are preserved.
 
-The instance is in the application namespace (Flux targetNamespace); no
-`NAMESPACE` substitution is required. The RGD reconciles these resources:
+The previous migration from nested Flux-managed database resources to KRO may
+still require a separate inventory/ownership handoff. Do not remove historical
+prune protections from retained resources or delete an old nested Kustomization
+until you have verified its inventory and the database/role identity. The
+connection Secret itself has no prune-disable annotation in the current RGD.
 
-- `postgres/DatabaseRole/postgres-<owner>`, passwordless certificate login.
-- `postgres/Database/postgres-<app>`, on cluster `postgres`, owned by the role.
-- `<app namespace>/Secret/<app>-postgres`, key `url`, with exactly the existing
-  pooler endpoint, sslmode and certificate paths.
-
-The role must be applied before the database is reconciled. The instance is
-Ready once both CNPG resources report applied and the Secret exists.
-Database and role names must remain globally unique across applications,
-even in different namespaces, because they share the same PostgreSQL cluster.
-Do not create a second instance with the same owner or database name.
-
-Example using the generated API directly (no component required):
-
-```yaml
-apiVersion: kro.run/v1alpha1
-kind: PostgresDatabase
-metadata:
-  name: immich
-  namespace: media
-spec:
-  extensions:
-    - name: vector
-    - name: vchord
-    - name: cube
-    - name: earthdistance
-```
-
+<!-- Historical migration notes from the previous Flux-to-KRO conversion; not current admission rollout steps.
 ## Existing cluster migration (mandatory two-phase rollout)
 
 Do **not** deploy this cutover on an unprepared cluster. Flux's old nested
@@ -127,3 +103,5 @@ handoff, not a blind Git revert. Suspend the affected reconciliation and
 plan/test the handoff with the installed kro version before removing any
 instance. After all apps migrate, the unused legacy base files can be
 removed separately.
+
+-->

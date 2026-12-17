@@ -24,4 +24,4 @@ spec:
   values:
     app:
       approveSignerNames:
-        - clusterissuers.cert-manager.io/postgres-workload-ca
+        - clusterissuers.cert-manager.io/postgres-client-ca

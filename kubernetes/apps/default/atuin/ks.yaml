@@ -10,7 +10,7 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   components:
-    - ../../../../components/database/admission
+    - ../../../../components/database
   dependsOn:
     - name: kro-config
       namespace: kro-system

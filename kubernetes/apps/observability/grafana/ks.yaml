@@ -23,6 +23,8 @@ metadata:
 spec:
   dependsOn:
     - name: grafana-operator
+    - name: blocky
+      namespace: dns
     - name: openebs
       namespace: openebs-system
   components:

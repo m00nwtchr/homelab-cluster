@@ -1,0 +1,85 @@
+# CSI PEM -> existing Modern PKCS#12 interface. The PostgreSQL MAP mounts
+# the CSI volume into this native sidecar; the app reads the memory volume.
+---
+apiVersion: admissionregistration.k8s.io/v1beta1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: litellm-postgres-pkcs12
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+spec:
+  failurePolicy: Fail
+  reinvocationPolicy: IfNeeded
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+        resources:
+          - pods
+  matchConditions:
+    - name: litellm
+      expression: has(object.metadata.labels) && "postgres.naktis.eu/database" in object.metadata.labels && object.metadata.labels["postgres.naktis.eu/database"]
+        == "litellm" && object.spec.serviceAccountName == "litellm"
+    - name: missing-helper
+      expression: '!has(object.spec.initContainers) || !object.spec.initContainers.exists(c, c.name == "litellm-pkcs12")'
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: |-
+          (
+            !has(object.spec.initContainers)
+            ? [JSONPatch{op: "add", path: "/spec/initContainers", value: []}]
+            : []
+          ) + [
+            JSONPatch{
+              op: "add",
+              path: "/spec/initContainers/-",
+              value: Object.spec.initContainers{
+                name: "litellm-pkcs12",
+                image: "ghcr.io/berriai/litellm-database:v1.109.1@sha256:932c54440654f8f8466a85887612d95dcfb04ae2fc01257844332f4bf3b96986",
+                restartPolicy: "Always",
+                command: ["python", "-u", "-c"],
+                args: ["# Re-encode the CSI key/cert as modern PKCS#12, retaining the existing\n# Litellm Secret password and filenames. Publish the entire set atomically.\nimport hashlib\nimport os\nimport pathlib\nimport shutil\nimport tempfile\nimport time\n\nfrom cryptography import x509\nfrom cryptography.hazmat.primitives.serialization import (\n    BestAvailableEncryption,\n    load_pem_private_key,\n    pkcs12,\n)\n\nsrc = pathlib.Path(\"/var/run/secrets/postgresql\")\ndst = pathlib.Path(\"/var/run/secrets/postgresql-output\")\npassword = os.environ[\"PKCS12_PASSWORD\"].encode()\nprevious = None\nwhile True:\n    try:\n        # The cert/key must correspond; serialization also checks this.\n        pem = (src / \"tls.crt\").read_bytes()\n        key = (src / \"tls.key\").read_bytes()\n        ca = (src / \"ca.crt\").read_bytes()\n        digest = hashlib.sha256(pem + key + ca).digest()\n        if digest != previous:\n            chain = x509.load_pem_x509_certificates(pem)\n            private = load_pem_private_key(key, password=None)\n            encoded = pkcs12.serialize_key_and_certificates(\n                b\"litellm\",\n                private,\n                chain[0],\n                chain[1:] or None,\n                BestAvailableEncryption(password),\n            )\n            version = pathlib.Path(tempfile.mkdtemp(prefix=\".cert-\", dir=dst))\n            for name, value in {\n                \"tls.crt\": pem, \"tls.key\": key, \"ca.crt\": ca, \"keystore.p12\": encoded\n            }.items():\n                with (version / name).open(\"wb\") as file:\n                    os.fchmod(file.fileno(), 0o400)\n                    file.write(value)\n                link = dst / name\n                if not link.is_symlink():\n                    link.symlink_to(\"..data/\" + name)\n            old = (dst / \"..data\").resolve() if (dst / \"..data\").is_symlink() else None\n            swap = dst / \"..data.new\"\n            swap.unlink(missing_ok=True)\n            swap.symlink_to(version.name)\n            os.replace(swap, dst / \"..data\")\n            previous = digest\n            if old and old.parent == dst and old != version:\n                shutil.rmtree(old, ignore_errors=True)\n    except Exception as error:\n        # Avoid logging credential or key material. Retain the last good set.\n        print(\"Postgres certificate conversion retry:\", type(error).__name__, flush=True)\n    time.sleep(5)\n"],
+                env: [
+                  Object.spec.initContainers.env{
+                    name: "PKCS12_PASSWORD",
+                    valueFrom: Object.spec.initContainers.env.valueFrom{
+                      secretKeyRef: Object.spec.initContainers.env.valueFrom.secretKeyRef{
+                        name: "litellm", key: "pkcs12-password"
+                      }
+                    }
+                  }
+                ],
+                volumeMounts: [
+                  Object.spec.initContainers.volumeMounts{
+                    name: "postgres-certs", mountPath: "/var/run/secrets/postgresql-output"
+                  }
+                ],
+                startupProbe: Object.spec.initContainers.startupProbe{
+                  exec: Object.spec.initContainers.startupProbe.exec{
+                    command: ["python", "-c", "import pathlib; assert pathlib.Path('/var/run/secrets/postgresql-output/keystore.p12').is_file()"]
+                  },
+                  periodSeconds: 2, failureThreshold: 90
+                },
+                securityContext: Object.spec.initContainers.securityContext{
+                  allowPrivilegeEscalation: false, readOnlyRootFilesystem: true,
+                  capabilities: Object.spec.initContainers.securityContext.capabilities{drop: ["ALL"]}
+                }
+              }
+            }
+          ]
+---
+apiVersion: admissionregistration.k8s.io/v1beta1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: litellm-postgres-pkcs12
+spec:
+  policyName: litellm-postgres-pkcs12
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: ai

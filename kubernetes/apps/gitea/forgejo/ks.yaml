@@ -12,20 +12,35 @@ spec:
   components:
     - ../../../../components/oidc
     - ../../../../components/kopiur
-    - ../../../../components/database/manual
+    - ../../../../components/database/admission/manual
     - ../../../../components/dragonfly/manual
     - ../../../../components/gatus/external
     - ../../../../components/mail
     - ../../../../components/anubis
     - ../../../../components/secret
   dependsOn:
+    - name: kro-config
+      namespace: kro-system
     - name: kopiur
       namespace: kopiur-system
+  patches:
+    - target:
+        group: kro.run
+        kind: PostgresDatabase
+      patch: |-
+        - op: add
+          path: /spec/clients/0/containers/-
+          value:
+            name: configure-gitea
+            accounts:
+            - owner
+            init: true
   interval: 1h
   path: ./kubernetes/apps/gitea/forgejo/app
   postBuild:
     substitute:
       APP: *app
+      DATABASE_CONTAINER: forgejo
       NAME: Forgejo
       NAMESPACE: *namespace
       SUBDOMAIN: git

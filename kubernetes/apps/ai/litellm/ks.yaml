@@ -10,11 +10,13 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   components:
-    - ../../../../components/database
+    - ../../../../components/database/admission/manual
     - ../../../../components/dragonfly/manual
     - ../../../../components/secret
     - ../../../../components/kopiur
   dependsOn:
+    - name: kro-config
+      namespace: kro-system
     - name: litellm-operator
       namespace: litellm-system
     - name: kopiur
@@ -24,11 +26,20 @@ spec:
       kind: LiteLLMProxy
       name: litellm
       namespace: ai
+  patches:
+    - target:
+        group: kro.run
+        kind: PostgresDatabase
+      patch: |-
+        - op: add
+          path: /spec/clients/0/containers/0/init
+          value: true
   interval: 1h
   path: ./kubernetes/apps/ai/litellm/app
   postBuild:
     substitute:
       APP: *app
+      DATABASE_CONTAINER: litellm-pkcs12
       KOPIUR_ACCESSMODES: ReadWriteOnce
       KOPIUR_CAPACITY: 1Gi
     substituteFrom:

@@ -1,0 +1,139 @@
+# Static infrastructure client certs keep their existing CA, Secret and duration.
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: postgres-infrastructure-replication
+spec:
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: postgres-client-ca
+  allowed:
+    commonName:
+      value: streaming_replica
+      required: true
+    isCA: false
+    usages:
+      - client auth
+  constraints:
+    maxDuration: 2160h
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: postgres-infrastructure-pooler
+spec:
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: postgres-client-ca
+  allowed:
+    commonName:
+      value: pooler-rw
+      required: true
+    isCA: false
+    usages:
+      - client auth
+  constraints:
+    maxDuration: 2160h
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: postgres-infrastructure-approval
+rules:
+  - apiGroups:
+      - policy.cert-manager.io
+    resources:
+      - certificaterequestpolicies
+    resourceNames:
+      - postgres-infrastructure-replication
+      - postgres-infrastructure-pooler
+    verbs:
+      - use
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: postgres-infrastructure-approval
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: postgres-infrastructure-approval
+subjects:
+  - kind: ServiceAccount
+    name: cert-manager
+    namespace: cert-manager
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: postgres-infrastructure-certificates
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - cert-manager.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - certificates
+  validations:
+    - expression: |-
+        object.spec.issuerRef.name != "postgres-client-ca" || (has(object.spec.issuerRef.kind) && object.spec.issuerRef.kind != "ClusterIssuer") ||
+        (request.namespace == "postgres" && ((object.metadata.name == "postgres-client-cert" && object.spec.commonName == "streaming_replica") ||
+        (object.metadata.name == "pooler-client-cert" && object.spec.commonName == "pooler-rw")) &&
+        (!has(object.spec.isCA) || !object.spec.isCA) && has(object.spec.usages) && object.spec.usages == ["client auth"])
+      message: Only the existing PostgreSQL infrastructure Certificates may use the
+        client issuer
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: postgres-infrastructure-certificates
+spec:
+  policyName: postgres-infrastructure-certificates
+  validationActions:
+    - Deny
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: postgres-infrastructure-certificaterequests
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - cert-manager.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+        resources:
+          - certificaterequests
+  validations:
+    - expression: |-
+        object.spec.issuerRef.name != "postgres-client-ca" || object.spec.issuerRef.kind != "ClusterIssuer" ||
+        request.userInfo.username != "system:serviceaccount:cert-manager:cert-manager" ||
+        (request.namespace == "postgres" && has(object.metadata.ownerReferences) &&
+        object.metadata.ownerReferences.exists(o, o.apiVersion == "cert-manager.io/v1" && o.kind == "Certificate" &&
+        o.name in ["postgres-client-cert", "pooler-client-cert"] && has(o.controller) && o.controller))
+      message: The cert-manager controller may only request PostgreSQL client certificates
+        for its two infrastructure Certificates
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: postgres-infrastructure-certificaterequests
+spec:
+  policyName: postgres-infrastructure-certificaterequests
+  validationActions:
+    - Deny

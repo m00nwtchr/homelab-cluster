@@ -50,6 +50,37 @@ spec:
       controllers:
         main:
           pod:
+            labels:
+              postgres.naktis.eu/database: immich
+              postgres.naktis.eu/client: app
+            annotations:
+              k8s.ksgate.org/postgres-ready: |
+                {
+                  "apiVersion": "postgresql.cnpg.io/v1",
+                  "kind": "Cluster",
+                  "name": "postgres",
+                  "namespace": "postgres",
+                  "expression": "resource.status.readyInstances >= 1"
+                }
+              k8s.ksgate.org/postgres-service: |
+                {
+                  "apiVersion": "v1",
+                  "kind": "Service",
+                  "name": "postgres-rw",
+                  "namespace": "postgres"
+                }
+              k8s.ksgate.org/database-applied: |
+                {
+                  "apiVersion": "postgresql.cnpg.io/v1",
+                  "kind": "Database",
+                  "name": "postgres-immich",
+                  "namespace": "postgres",
+                  "expression": "resource.status.applied"
+                }
+            schedulingGates:
+              - name: k8s.ksgate.org/postgres-ready
+              - name: k8s.ksgate.org/postgres-service
+              - name: k8s.ksgate.org/database-applied
             securityContext:
               fsGroup: 1000
               fsGroupChangePolicy: OnRootMismatch

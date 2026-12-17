@@ -16,6 +16,8 @@ spec:
     - ../../../../components/gatus/guarded
     - ../../../../components/keda-http
   dependsOn:
+    - name: kro-config
+      namespace: kro-system
     - name: litellm
       namespace: ai
     - name: kopiur

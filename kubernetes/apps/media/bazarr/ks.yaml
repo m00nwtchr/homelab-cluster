@@ -16,6 +16,8 @@ spec:
     - ../../../../components/secret
     - ../../../../components/dashbrr
   dependsOn:
+    - name: kro-config
+      namespace: kro-system
     - name: envoy-gateway
       namespace: network
     - name: kopiur
