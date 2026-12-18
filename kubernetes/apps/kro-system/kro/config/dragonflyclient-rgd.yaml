@@ -15,6 +15,7 @@ spec:
     spec:
       serviceAccount: string | required=true
       identity: string | required=true
+      owner: 'string | default="" pattern="^([a-z0-9]([a-z0-9-]*[a-z0-9])?)?$" maxLength=63'
       mode: string | enum="proxy,direct" default="proxy"
       container: string | default="app"
   resources:
@@ -164,3 +165,21 @@ spec:
             identity: ${schema.spec.identity}
             mode: ${schema.spec.mode}
             container: ${schema.spec.container}
+    - id: aclInput
+      template:
+        apiVersion: fluxcd.controlplane.io/v1
+        kind: ResourceSetInputProvider
+        metadata:
+          name: dragonfly-${schema.metadata.name}
+          namespace: database
+          labels:
+            app.kubernetes.io/name: ${schema.metadata.name}
+            dragonflydb.io/acl: "true"
+          annotations:
+            fluxcd.controlplane.io/reconcile: "enabled"
+            fluxcd.controlplane.io/reconcileEvery: "5m"
+        spec:
+          type: Static
+          defaultValues:
+            users:
+              - '${schema.spec.owner != "" ? schema.spec.owner : schema.spec.identity}'

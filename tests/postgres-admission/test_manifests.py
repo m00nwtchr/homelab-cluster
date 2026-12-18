@@ -172,6 +172,23 @@ class PostgresAdmission(unittest.TestCase):
         kc = one("kubernetes/apps/kro-system/kro/ks.yaml", "Kustomization", "kro-config")
         self.assertIn({"name": "kro-registry"}, kc["spec"]["dependsOn"])
 
+    def test_dragonfly_acl_input_managed_by_rgd(self):
+        rgd = one(KRO + "dragonflyclient-rgd.yaml", "ResourceGraphDefinition", "dragonflyclient")
+        self.assertIn("owner", rgd["spec"]["schema"]["spec"])
+        resources = {r["id"]: r["template"] for r in rgd["spec"]["resources"]}
+        acl = resources["aclInput"]
+        self.assertEqual(acl["kind"], "ResourceSetInputProvider")
+        self.assertEqual(acl["metadata"]["name"], "dragonfly-${schema.metadata.name}")
+        self.assertEqual(acl["metadata"]["namespace"], "database")
+        self.assertEqual(acl["metadata"]["labels"]["dragonflydb.io/acl"], "true")
+        self.assertEqual(acl["spec"]["defaultValues"]["users"], ['${schema.spec.owner != "" ? schema.spec.owner : schema.spec.identity}'])
+        component = docs("kubernetes/components/dragonfly/manual/kustomization.yaml")[0]
+        self.assertEqual(component["resources"], ["./client.yaml"])
+        client = docs("kubernetes/components/dragonfly/manual/client.yaml")[0]
+        self.assertEqual(client["spec"]["owner"], "${DATABASE_OWNER:=${APP}}")
+        self.assertFalse((ROOT / "kubernetes/components/dragonfly/base/ks.yaml").exists())
+        self.assertFalse((ROOT / "kubernetes/components/dragonfly/base/database/resourcesetinputprovider.yaml").exists())
+
     def test_external_account_and_namespace(self):
         rgd = one(KRO + "postgresdatabase-rgd.yaml", "ResourceGraphDefinition", "postgresdatabase")
         resources = {r["id"]: r["template"] for r in rgd["spec"]["resources"]}

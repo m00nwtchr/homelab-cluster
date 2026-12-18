@@ -1,7 +1,14 @@
 # Dragonfly certificate admission
 
 The existing Dragonfly ACL ResourceSet and application account names remain
-unchanged. The default `components/dragonfly` component declares a
+unchanged. The RGD also manages the existing `dragonfly-<app>` ACL input
+provider in the `database` namespace, replacing the nested Flux
+Kustomization. The `DATABASE_OWNER` override continues to specify the ACL
+user; the certificate identity is unchanged. Before removing existing nested
+Kustomizations, protect the live ACL input providers from Flux pruning so
+KRO can adopt them without interrupting the ACL ResourceSet.
+
+The default `components/dragonfly` component declares a
 `DragonflyClient` and labels Pod templates; admission injects the tunnel
 (native init sidecar) and its CSI volume. `dragonfly/noproxy` declares a
 direct client; the certificate is mounted only
