@@ -177,7 +177,7 @@ spec:
                 "csi.cert-manager.io/key-encoding": "PKCS8",
                 "csi.cert-manager.io/key-usages": "client auth",
                 "csi.cert-manager.io/duration": "24h",
-                "csi.cert-manager.io/common-name": a == "owner" ? variables.owner : (a in params.spec.externalAccounts ? a : params.metadata.name + "-" + a)
+                "csi.cert-manager.io/common-name": string(a == "owner" ? variables.owner : (a in params.spec.externalAccounts ? a : params.metadata.name + "-" + a))
               }))
       message: Postgres CSI volume must use the exact approved issuer, role and settings
     - expression: |-

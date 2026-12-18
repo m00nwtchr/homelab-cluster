@@ -49,7 +49,7 @@ spec:
       expression: size(variables.dfvols) > 0 || "dragonfly.naktis.eu/client" in variables.labels
     - name: pgAliases
       expression:
-        'variables.pgOn && (variables.pg + ".aliases") in params.data ? params.data[variables.pg + ".aliases"].split(",")
+        'variables.pgOn && (variables.pg + ".aliases") in params.data ? string(params.data[variables.pg + ".aliases"]).split(",")
         : []'
     - name: pgNames
       expression: variables.pgvols.map(v, v.name)
@@ -63,10 +63,10 @@ spec:
         !variables.dfOn || ("dragonfly.naktis.eu/client" in variables.labels && variables.df in params.data && params.data[variables.df] == object.spec.serviceAccountName && object.spec.serviceAccountName != "default")
       message: Dragonfly admission registry has no matching client identity
     - expression: |-
-        !variables.pgOn || (size(variables.pgvols) == size(variables.pgAliases) && variables.pgAliases.all(a, variables.pgvols.exists(v, v.name == "pg-client-" + a && v.csi.driver == "csi.cert-manager.io" && v.csi.readOnly && (variables.pg + ".role." + a) in params.data && v.csi.volumeAttributes == {"csi.cert-manager.io/issuer-name": "postgres-client-ca", "csi.cert-manager.io/issuer-kind": "ClusterIssuer", "csi.cert-manager.io/issuer-group": "cert-manager.io", "csi.cert-manager.io/key-algorithm": "ECDSA", "csi.cert-manager.io/key-size": "384", "csi.cert-manager.io/key-encoding": "PKCS8", "csi.cert-manager.io/key-usages": "client auth", "csi.cert-manager.io/duration": "24h", "csi.cert-manager.io/common-name": params.data[variables.pg + ".role." + a]})))
+        !variables.pgOn || (size(variables.pgvols) == size(variables.pgAliases) && variables.pgAliases.all(a, variables.pgvols.exists(v, v.name == "pg-client-" + a && v.csi.driver == "csi.cert-manager.io" && v.csi.readOnly && (variables.pg + ".role." + a) in params.data && v.csi.volumeAttributes == {"csi.cert-manager.io/issuer-name": "postgres-client-ca", "csi.cert-manager.io/issuer-kind": "ClusterIssuer", "csi.cert-manager.io/issuer-group": "cert-manager.io", "csi.cert-manager.io/key-algorithm": "ECDSA", "csi.cert-manager.io/key-size": "384", "csi.cert-manager.io/key-encoding": "PKCS8", "csi.cert-manager.io/key-usages": "client auth", "csi.cert-manager.io/duration": "24h", "csi.cert-manager.io/common-name": string(params.data[variables.pg + ".role." + a])})))
       message: PostgreSQL CSI volumes do not match registry roles and settings
     - expression: |-
-        !variables.dfOn || (size(variables.dfvols) == 1 && (variables.df + ".identity") in params.data && variables.dfvols.all(v, v.name == "dragonfly-certs" && v.csi.driver == "csi.cert-manager.io" && v.csi.readOnly && v.csi.volumeAttributes == {"csi.cert-manager.io/issuer-name": "dfguard-client-ca", "csi.cert-manager.io/issuer-kind": "ClusterIssuer", "csi.cert-manager.io/issuer-group": "cert-manager.io", "csi.cert-manager.io/key-algorithm": "ECDSA", "csi.cert-manager.io/key-size": "384", "csi.cert-manager.io/key-encoding": "PKCS8", "csi.cert-manager.io/key-usages": "client auth", "csi.cert-manager.io/duration": "24h", "csi.cert-manager.io/dns-names": params.data[variables.df + ".identity"]}))
+        !variables.dfOn || (size(variables.dfvols) == 1 && (variables.df + ".identity") in params.data && variables.dfvols.all(v, v.name == "dragonfly-certs" && v.csi.driver == "csi.cert-manager.io" && v.csi.readOnly && v.csi.volumeAttributes == {"csi.cert-manager.io/issuer-name": "dfguard-client-ca", "csi.cert-manager.io/issuer-kind": "ClusterIssuer", "csi.cert-manager.io/issuer-group": "cert-manager.io", "csi.cert-manager.io/key-algorithm": "ECDSA", "csi.cert-manager.io/key-size": "384", "csi.cert-manager.io/key-encoding": "PKCS8", "csi.cert-manager.io/key-usages": "client auth", "csi.cert-manager.io/duration": "24h", "csi.cert-manager.io/dns-names": string(params.data[variables.df + ".identity"])}))
       message: Dragonfly CSI volume does not match registry identity and settings
     - expression:
         '!(variables.pgOn || variables.dfOn) || variables.volumes.exists(v, v.name == "root-ca" && has(v.configMap)
@@ -94,7 +94,7 @@ spec:
         !variables.dfOn || ((variables.df + ".target") in params.data && (object.spec.containers.exists(c, params.data[variables.df + ".target"] == "app." + c.name && has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "dragonfly-certs")) || (has(object.spec.initContainers) && object.spec.initContainers.exists(c, params.data[variables.df + ".target"] == "init." + c.name && has(c.restartPolicy) && c.restartPolicy == "Always" && has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "dragonfly-certs")))))
       message: Required Dragonfly client container is missing
     - expression: |-
-        !variables.pgOn || ((variables.pg + ".targets") in params.data && params.data[variables.pg + ".targets"].split(",").all(t, object.spec.containers.exists(c, t == "app." + c.name) || (has(object.spec.initContainers) && object.spec.initContainers.exists(c, t == "init." + c.name))))
+        !variables.pgOn || ((variables.pg + ".targets") in params.data && string(params.data[variables.pg + ".targets"]).split(",").all(t, object.spec.containers.exists(c, t == "app." + c.name) || (has(object.spec.initContainers) && object.spec.initContainers.exists(c, t == "init." + c.name))))
       message: A declared PostgreSQL target container is missing
     - expression: |-
         !variables.dfOn || (object.spec.containers.exists(c, params.data[variables.df + ".target"] == "app." + c.name && has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "root-ca" && m.mountPath == "/var/run/secrets/root-ca")) || (has(object.spec.initContainers) && object.spec.initContainers.exists(c, params.data[variables.df + ".target"] == "init." + c.name && has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "root-ca" && m.mountPath == "/var/run/secrets/root-ca"))))

@@ -237,6 +237,18 @@ class PostgresAdmission(unittest.TestCase):
         self.assertEqual(pg_exp.count('name: "pg-client-" + string(a)'), 3)
         self.assertEqual(pg_exp.count('"/var/run/secrets/postgresql-" + string(a)'), 2)
 
+    def test_validation_attribute_map_string_fields(self):
+        for file, name, attr in (
+            ("dragonfly-client-admission.yaml", "dragonfly-client-mounts", "dns-names"),
+            ("postgres-client-admission.yaml", "postgres-client-mounts", "common-name"),
+        ):
+            policy = one(KRO + file, "ValidatingAdmissionPolicy", name)
+            expressions = [v["expression"] for v in policy["spec"]["validations"]]
+            self.assertTrue(any(f'"csi.cert-manager.io/{attr}": string(' in e for e in expressions))
+        guard = one(KRO + "database-client-guard.yaml", "ValidatingAdmissionPolicy", "database-client-registry")
+        for attr in ("common-name", "dns-names"):
+            self.assertTrue(any(f'"csi.cert-manager.io/{attr}": string(params.data[' in v["expression"] for v in guard["spec"]["validations"]))
+
     def test_pkcs12_helper_script(self):
         import json, re
         path = "kubernetes/apps/ai/litellm/app/postgres-pkcs12.yaml"
