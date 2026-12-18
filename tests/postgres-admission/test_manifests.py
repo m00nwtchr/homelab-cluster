@@ -194,6 +194,17 @@ class PostgresAdmission(unittest.TestCase):
                 self.assertTrue(any(c.endswith("components/database") or c.endswith("components/database/admission/manual") for c in d["spec"]["components"]))
         self.assertIn("./admission", docs("kubernetes/components/database/kustomization.yaml")[0]["components"])
 
+    def test_mutation_object_string_fields(self):
+        # MAP Object initializers are statically typed even when CRD params are dyn.
+        df = one(KRO + "dragonfly-client-admission.yaml", "MutatingAdmissionPolicy", "dragonfly-client-mounts")
+        pg = one(KRO + "postgres-client-admission.yaml", "MutatingAdmissionPolicy", "postgres-client-mounts")
+        df_exp = df["spec"]["mutations"][0]["jsonPatch"]["expression"]
+        pg_exp = pg["spec"]["mutations"][0]["jsonPatch"]["expression"]
+        self.assertIn('"csi.cert-manager.io/dns-names": string(params.spec.identity)', df_exp)
+        self.assertIn('"csi.cert-manager.io/common-name": string(', pg_exp)
+        self.assertEqual(pg_exp.count('name: "pg-client-" + string(a)'), 3)
+        self.assertEqual(pg_exp.count('"/var/run/secrets/postgresql-" + string(a)'), 2)
+
     def test_pkcs12_helper_script(self):
         import json, re
         path = "kubernetes/apps/ai/litellm/app/postgres-pkcs12.yaml"

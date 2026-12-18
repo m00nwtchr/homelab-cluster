@@ -49,7 +49,7 @@ spec:
           }}] : []) +
         variables.aliases.filter(a, !variables.volumes.exists(v, v.name == "pg-client-" + a)).map(a,
           JSONPatch{op: "add", path: "/spec/volumes/-", value: Object.spec.volumes{
-            name: "pg-client-" + a,
+            name: "pg-client-" + string(a),
             csi: Object.spec.volumes.csi{
               driver: "csi.cert-manager.io", readOnly: true,
               volumeAttributes: {
@@ -61,7 +61,7 @@ spec:
                 "csi.cert-manager.io/key-encoding": "PKCS8",
                 "csi.cert-manager.io/key-usages": "client auth",
                 "csi.cert-manager.io/duration": "24h",
-                "csi.cert-manager.io/common-name": a == "owner" ? variables.owner : (a in params.spec.externalAccounts ? a : params.metadata.name + "-" + a)
+                "csi.cert-manager.io/common-name": string(a == "owner" ? variables.owner : (a in params.spec.externalAccounts ? a : params.metadata.name + "-" + a))
               }
             }
           }})
@@ -79,8 +79,8 @@ spec:
               t.accounts.filter(a,
                 !has(object.spec.containers.filter(c, c.name == t.name)[0].volumeMounts) ||
                 !object.spec.containers.filter(c, c.name == t.name)[0].volumeMounts.exists(m, m.name == "pg-client-" + a)
-              ).map(a, Object.spec.containers.volumeMounts{name: "pg-client-" + a,
-                mountPath: a == "owner" ? "/var/run/secrets/postgresql" : "/var/run/secrets/postgresql-" + a,
+              ).map(a, Object.spec.containers.volumeMounts{name: "pg-client-" + string(a),
+                mountPath: a == "owner" ? "/var/run/secrets/postgresql" : "/var/run/secrets/postgresql-" + string(a),
                 readOnly: true})
             )
           }
@@ -98,8 +98,8 @@ spec:
               t.accounts.filter(a,
                 !has(object.spec.initContainers.filter(c, c.name == t.name)[0].volumeMounts) ||
                 !object.spec.initContainers.filter(c, c.name == t.name)[0].volumeMounts.exists(m, m.name == "pg-client-" + a)
-              ).map(a, Object.spec.initContainers.volumeMounts{name: "pg-client-" + a,
-                mountPath: a == "owner" ? "/var/run/secrets/postgresql" : "/var/run/secrets/postgresql-" + a,
+              ).map(a, Object.spec.initContainers.volumeMounts{name: "pg-client-" + string(a),
+                mountPath: a == "owner" ? "/var/run/secrets/postgresql" : "/var/run/secrets/postgresql-" + string(a),
                 readOnly: true})
             )
           }
