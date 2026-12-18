@@ -1,117 +1,55 @@
 ---
-# Database authorization is reconciled before the workload.
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: litellm-database-auth
-  namespace: ai
+  name: &app litellm
+  namespace: &namespace ai
 spec:
-  components:
-  - ../admission/manual
-  - ../../dragonfly/authorization
-  dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  interval: 1h
-  retryInterval: 1m
-  path: ./kubernetes/components/database/provision
-  prune: true
-  sourceRef:
-    kind: ExternalArtifact
-    name: litellm
-  targetNamespace: ai
-  timeout: 10m
-  wait: false
-  healthChecks:
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    name: litellm
-    namespace: ai
-  - apiVersion: kro.run/v1alpha1
-    kind: DragonflyClient
-    name: litellm
-    namespace: ai
-  - apiVersion: v1
-    kind: ConfigMap
-    name: database-client-registry
-    namespace: kro-system
   commonMetadata:
     labels:
-      app.kubernetes.io/name: litellm
-  postBuild:
-    substitute:
-      APP: litellm
-      DATABASE_CONTAINER: litellm-pkcs12
-      KOPIUR_ACCESSMODES: ReadWriteOnce
-      KOPIUR_CAPACITY: 1Gi
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
-  healthCheckExprs:
-  - apiVersion: v1
-    kind: ConfigMap
-    current: has(data) && "pg.ai.litellm.app" in data && data["pg.ai.litellm.app"] == "litellm" && "df.ai.litellm" in data
-      && data["df.ai.litellm"] == "litellm"
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
-  - apiVersion: kro.run/v1alpha1
-    kind: DragonflyClient
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../components/database/admission/manual
+    - ../../../../components/dragonfly/manual
+    - ../../../../components/secret
+    - ../../../../components/kopiur
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
+    - name: litellm-operator
+      namespace: litellm-system
+    - name: kopiur
+      namespace: kopiur-system
+  healthChecks:
+    - apiVersion: litellm.home-operations.com/v1alpha1
+      kind: LiteLLMProxy
+      name: litellm
+      namespace: ai
   patches:
-  - target:
-      group: kro.run
-      kind: PostgresDatabase
-    patch: |-
-      - op: add
-        path: /spec/clients/0/containers/0/init
-        value: true
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: litellm
-  namespace: ai
-spec:
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: litellm
-  components:
-  - ../../../../components/dragonfly/acl
-  - ../../../../components/secret
-  - ../../../../components/kopiur
-  dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  - name: litellm-operator
-    namespace: litellm-system
-  - name: kopiur
-    namespace: kopiur-system
-  - name: litellm-database-auth
-    namespace: ai
-  - name: cert-manager-csi-driver
-    namespace: cert-manager
-  healthChecks:
-  - apiVersion: litellm.home-operations.com/v1alpha1
-    kind: LiteLLMProxy
-    name: litellm
-    namespace: ai
+    - target:
+        group: kro.run
+        kind: PostgresDatabase
+      patch: |-
+        - op: add
+          path: /spec/clients/0/containers/0/init
+          value: true
   interval: 1h
   path: ./kubernetes/apps/ai/litellm/app
   postBuild:
     substitute:
-      APP: litellm
+      APP: *app
       DATABASE_CONTAINER: litellm-pkcs12
       KOPIUR_ACCESSMODES: ReadWriteOnce
       KOPIUR_CAPACITY: 1Gi
     substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: litellm
-  targetNamespace: ai
+  targetNamespace: *namespace
   timeout: 5m
   wait: true

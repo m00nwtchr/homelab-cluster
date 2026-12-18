@@ -1,104 +1,45 @@
 ---
-# Database authorization is reconciled before the workload.
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: seerr-database-auth
-  namespace: media
-spec:
-  components:
-  - ../admission/manual
-  dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  interval: 1h
-  retryInterval: 1m
-  path: ./kubernetes/components/database/provision
-  prune: true
-  sourceRef:
-    kind: ExternalArtifact
-    name: seerr
-  targetNamespace: media
-  timeout: 10m
-  wait: false
-  healthChecks:
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    name: seerr
-    namespace: media
-  - apiVersion: v1
-    kind: ConfigMap
-    name: database-client-registry
-    namespace: kro-system
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: seerr
-  postBuild:
-    substitute:
-      APP: seerr
-      NAMESPACE: media
-      SUBDOMAIN: requests
-      KOPIUR_CAPACITY: 1Gi
-      OIDC_DISPLAY_NAME: Seerr
-      OIDC_CALLBACK: /login?provider=kanidm&callback=true
-      OIDC_SHORT_USERNAME: 'true'
-      OIDC_DISABLE_PKCE: 'true'
-      OIDC_GROUP: media_users
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
-  healthCheckExprs:
-  - apiVersion: v1
-    kind: ConfigMap
-    current: has(data) && "pg.media.seerr.app" in data && data["pg.media.seerr.app"] == "seerr"
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: seerr
-  namespace: media
+  name: &app seerr
+  namespace: &namespace media
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: seerr
+      app.kubernetes.io/name: *app
   components:
-  - ../../../../components/kopiur
-  - ../../../../components/database/admission/workload
-  - ../../../../components/oidc
-  - ../../../../components/gatus/guarded
+    - ../../../../components/kopiur
+    - ../../../../components/database
+    - ../../../../components/oidc
+    - ../../../../components/gatus/guarded
   dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  - name: kopiur
-    namespace: kopiur-system
-  - name: seerr-database-auth
-    namespace: media
-  - name: cert-manager-csi-driver
-    namespace: cert-manager
+    - name: kro-config
+      namespace: kro-system
+    - name: kopiur
+      namespace: kopiur-system
   interval: 1h
   path: ./kubernetes/apps/media/seerr/app
   postBuild:
     substitute:
-      APP: seerr
-      NAMESPACE: media
+      APP: *app
+      NAMESPACE: *namespace
       SUBDOMAIN: requests
       KOPIUR_CAPACITY: 1Gi
       OIDC_DISPLAY_NAME: Seerr
       OIDC_CALLBACK: /login?provider=kanidm&callback=true
-      OIDC_SHORT_USERNAME: 'true'
-      OIDC_DISABLE_PKCE: 'true'
+      OIDC_SHORT_USERNAME: "true"
+      OIDC_DISABLE_PKCE: "true"
       OIDC_GROUP: media_users
     substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: seerr
-  targetNamespace: media
+  targetNamespace: *namespace
   timeout: 5m
   wait: false

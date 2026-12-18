@@ -156,5 +156,3 @@ Static checks: `python tests/postgres-admission/test_manifests.py`. They
 validate manifests, identity wiring, component structure and compile the
 PKCS#12 helper; they do not prove live CEL compilation, chart rendering,
 certificate issuance, operator behavior or workload connectivity.
-
-For the existing-cluster transition, follow the [staged cutover](database-admission-cutover.md).

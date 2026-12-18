@@ -1,133 +1,63 @@
 ---
-# Database authorization is reconciled before the workload.
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: forgejo-database-auth
-  namespace: gitea
+  name: &app forgejo
+  namespace: &namespace gitea
 spec:
-  components:
-  - ../admission/manual
-  - ../../dragonfly/authorization
-  dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  interval: 1h
-  retryInterval: 1m
-  path: ./kubernetes/components/database/provision
-  prune: true
-  sourceRef:
-    kind: ExternalArtifact
-    name: forgejo
-  targetNamespace: gitea
-  timeout: 10m
-  wait: false
-  healthChecks:
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    name: forgejo
-    namespace: gitea
-  - apiVersion: kro.run/v1alpha1
-    kind: DragonflyClient
-    name: forgejo
-    namespace: gitea
-  - apiVersion: v1
-    kind: ConfigMap
-    name: database-client-registry
-    namespace: kro-system
   commonMetadata:
     labels:
-      app.kubernetes.io/name: forgejo
-  postBuild:
-    substitute:
-      APP: forgejo
-      DATABASE_CONTAINER: forgejo
-      NAME: Forgejo
-      NAMESPACE: gitea
-      SUBDOMAIN: git
-      OIDC_CALLBACK: /user/oauth2/kanidm/callback
-      OIDC_DISABLE_PKCE: 'true'
-      OIDC_SCOPES: '["openid", "profile", "email", "groups", "ssh_publickeys"]'
-      OIDC_CLIENT_ID_KEY: key
-      OIDC_CLIENT_SECRET_KEY: secret
-      ANUBIS_TARGET: http://forgejo-http:3000
-      SECRET_NAME: forgejo-secret
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
-  healthCheckExprs:
-  - apiVersion: v1
-    kind: ConfigMap
-    current: |-
-      has(data) && "pg.gitea.forgejo.app" in data && data["pg.gitea.forgejo.app"] == "forgejo" && "df.gitea.forgejo" in data && data["df.gitea.forgejo"] == "forgejo"
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
-  - apiVersion: kro.run/v1alpha1
-    kind: DragonflyClient
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../components/oidc
+    - ../../../../components/kopiur
+    - ../../../../components/database/admission/manual
+    - ../../../../components/dragonfly/manual
+    - ../../../../components/gatus/external
+    - ../../../../components/mail
+    - ../../../../components/anubis
+    - ../../../../components/secret
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
+    - name: kopiur
+      namespace: kopiur-system
   patches:
-  - target:
-      group: kro.run
-      kind: PostgresDatabase
-    patch: |-
-      - op: add
-        path: /spec/clients/0/containers/-
-        value:
-          name: configure-gitea
-          accounts:
-          - owner
-          init: true
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: forgejo
-  namespace: gitea
-spec:
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: forgejo
-  components:
-  - ../../../../components/oidc
-  - ../../../../components/kopiur
-  - ../../../../components/dragonfly/acl
-  - ../../../../components/gatus/external
-  - ../../../../components/mail
-  - ../../../../components/anubis
-  - ../../../../components/secret
-  dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  - name: kopiur
-    namespace: kopiur-system
-  - name: forgejo-database-auth
-    namespace: gitea
-  - name: cert-manager-csi-driver
-    namespace: cert-manager
+    - target:
+        group: kro.run
+        kind: PostgresDatabase
+      patch: |-
+        - op: add
+          path: /spec/clients/0/containers/-
+          value:
+            name: configure-gitea
+            accounts:
+            - owner
+            init: true
   interval: 1h
   path: ./kubernetes/apps/gitea/forgejo/app
   postBuild:
     substitute:
-      APP: forgejo
+      APP: *app
       DATABASE_CONTAINER: forgejo
       NAME: Forgejo
-      NAMESPACE: gitea
+      NAMESPACE: *namespace
       SUBDOMAIN: git
       OIDC_CALLBACK: /user/oauth2/kanidm/callback
-      OIDC_DISABLE_PKCE: 'true'
+      OIDC_DISABLE_PKCE: "true"
       OIDC_SCOPES: '["openid", "profile", "email", "groups", "ssh_publickeys"]'
       OIDC_CLIENT_ID_KEY: key
       OIDC_CLIENT_SECRET_KEY: secret
       ANUBIS_TARGET: http://forgejo-http:3000
       SECRET_NAME: forgejo-secret
     substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: forgejo
-  targetNamespace: gitea
+  targetNamespace: *namespace
   timeout: 5m

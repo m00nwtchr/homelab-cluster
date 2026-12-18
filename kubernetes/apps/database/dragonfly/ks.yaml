@@ -13,8 +13,6 @@ spec:
   dependsOn:
     - name: kro-config
       namespace: kro-system
-    - name: cert-manager-csi-driver
-      namespace: cert-manager
     - name: dragonfly-operator
       namespace: dragonfly-system
   healthChecks:

@@ -178,7 +178,7 @@ class PostgresAdmission(unittest.TestCase):
         self.assertEqual(rgd["spec"]["schema"]["spec"]["externalAccounts"], "[]string | default=[]")
         self.assertIn("alias in schema.spec.externalAccounts", resources["approvalPolicies"]["spec"]["allowed"]["commonName"]["value"])
         self.assertIn("c.namespace", resources["approvalBindings"]["subjects"])
-        blocky = one("kubernetes/apps/dns/blocky/ks.yaml", "Kustomization", "blocky-database-auth")
+        blocky = docs("kubernetes/apps/dns/blocky/ks.yaml")[0]
         patches = yaml.safe_load(blocky["spec"]["patches"][0]["patch"])
         self.assertEqual(patches[0]["value"], ["grafana-read"])
         self.assertEqual(patches[1]["value"]["namespace"], "observability")
@@ -189,14 +189,9 @@ class PostgresAdmission(unittest.TestCase):
         apps = "ai/honcho ai/litellm ai/memini automation/home-assistant default/attic default/atuin default/dawarich default/mealie default/miniflux default/ntfy default/paperless default/vaultwarden default/vikunja dns/blocky fediverse/gotosocial gitea/forgejo infisical/infisical matrix/mautrix-meta media/autobrr media/bazarr media/immich media/lidarr media/prowlarr media/radarr media/seerr media/sonarr".split()
         for app in apps:
             with self.subTest(app=app):
-                ds = docs(f"kubernetes/apps/{app}/ks.yaml")
-                d = next(d for d in ds if d["metadata"]["name"].endswith("-database-auth") and any(h["kind"] == "PostgresDatabase" for h in d["spec"]["healthChecks"]))
+                d = next(d for d in docs(f"kubernetes/apps/{app}/ks.yaml") if any("components/database" in c for c in d["spec"].get("components", [])))
                 self.assertIn({"name":"kro-config","namespace":"kro-system"}, d["spec"]["dependsOn"])
-                self.assertIn("../admission/manual", d["spec"]["components"])
-                workload = next(x for x in ds if x["metadata"]["name"] == d["metadata"]["name"].removesuffix("-database-auth"))
-                self.assertIn({"name":d["metadata"]["name"],"namespace":d["metadata"]["namespace"]}, workload["spec"]["dependsOn"])
-                self.assertIn({"name":"cert-manager-csi-driver","namespace":"cert-manager"}, workload["spec"]["dependsOn"])
-                self.assertIn("database-client-registry", [h["name"] for h in d["spec"]["healthChecks"]])
+                self.assertTrue(any(c.endswith("components/database") or c.endswith("components/database/admission/manual") for c in d["spec"]["components"]))
         self.assertIn("./admission", docs("kubernetes/components/database/kustomization.yaml")[0]["components"])
 
     def test_pkcs12_helper_script(self):

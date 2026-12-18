@@ -1,116 +1,49 @@
 ---
-# Database authorization is reconciled before the workload.
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: paperless-database-auth
-  namespace: default
-spec:
-  components:
-  - ../admission/manual
-  - ../../dragonfly/authorization
-  dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  interval: 1h
-  retryInterval: 1m
-  path: ./kubernetes/components/database/provision
-  prune: true
-  sourceRef:
-    kind: ExternalArtifact
-    name: paperless
-  targetNamespace: default
-  timeout: 10m
-  wait: false
-  healthChecks:
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    name: paperless
-    namespace: default
-  - apiVersion: kro.run/v1alpha1
-    kind: DragonflyClient
-    name: paperless
-    namespace: default
-  - apiVersion: v1
-    kind: ConfigMap
-    name: database-client-registry
-    namespace: kro-system
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: paperless
-  postBuild:
-    substitute:
-      APP: paperless
-      DRAGONFLY_MODE: direct
-      NAMESPACE: default
-      CONTROLLER: StatefulSet
-      KOPIUR_PVC: paperless-media
-      KOPIUR_CAPACITY: 10Gi
-      KOPIUR_STORAGECLASS: zfs-vault
-      OIDC_DISPLAY_NAME: Paperless
-      OIDC_CALLBACK: /accounts/oidc/kanidm/login/callback/
-      OIDC_IMAGE_NAME: paperless-ngx
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
-  healthCheckExprs:
-  - apiVersion: v1
-    kind: ConfigMap
-    current: |-
-      has(data) && "pg.default.paperless.app" in data && data["pg.default.paperless.app"] == "paperless" && "df.default.paperless" in data && data["df.default.paperless"] == "paperless"
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
-  - apiVersion: kro.run/v1alpha1
-    kind: DragonflyClient
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: paperless
-  namespace: default
+  name: &app paperless
+  namespace: &namespace default
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: paperless
+      app.kubernetes.io/name: *app
+  #  dependsOn:
+  #    - name: rook-ceph-cluster
+  #      namespace: rook-ceph
   components:
-  - ../../../../components/oidc
-  - ../../../../components/database/admission/workload
-  - ../../../../components/kopiur
-  - ../../../../components/dragonfly/acl
-  - ../../../../components/dragonfly/base/patch
-  - ../../../../components/gatus/guarded
-  - ../../../../components/keda-http
+    - ../../../../components/oidc
+    - ../../../../components/database
+    - ../../../../components/kopiur
+    - ../../../../components/dragonfly/noproxy
+    - ../../../../components/gatus/guarded
+    - ../../../../components/keda-http
   dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  - name: paperless-database-auth
-    namespace: default
-  - name: cert-manager-csi-driver
-    namespace: cert-manager
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   path: ./kubernetes/apps/default/paperless/app
   postBuild:
     substitute:
-      APP: paperless
+      APP: *app
       DRAGONFLY_MODE: direct
-      NAMESPACE: default
+      NAMESPACE: *namespace
       CONTROLLER: StatefulSet
       KOPIUR_PVC: paperless-media
       KOPIUR_CAPACITY: 10Gi
       KOPIUR_STORAGECLASS: zfs-vault
-      OIDC_DISPLAY_NAME: Paperless
+      OIDC_DISPLAY_NAME: "Paperless"
       OIDC_CALLBACK: /accounts/oidc/kanidm/login/callback/
       OIDC_IMAGE_NAME: paperless-ngx
     substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: paperless
-  targetNamespace: default
+  targetNamespace: *namespace
   timeout: 5m
   wait: false

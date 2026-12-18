@@ -1,99 +1,44 @@
 ---
-# Database authorization is reconciled before the workload.
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: sftpgo-database-auth
-  namespace: default
-spec:
-  components:
-  - ../admission/manual
-  dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  interval: 1h
-  retryInterval: 1m
-  path: ./kubernetes/components/database/provision
-  prune: true
-  sourceRef:
-    kind: ExternalArtifact
-    name: sftpgo
-  targetNamespace: default
-  timeout: 10m
-  wait: false
-  healthChecks:
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    name: sftpgo
-    namespace: default
-  - apiVersion: v1
-    kind: ConfigMap
-    name: database-client-registry
-    namespace: kro-system
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: sftpgo
-  postBuild:
-    substitute:
-      APP: sftpgo
-      NAMESPACE: default
-      KOPIUR_CAPACITY: 1Gi
-      OIDC_DISPLAY_NAME: SFTPGo
-      OIDC_CALLBACK: /web/oidc/redirect
-      OIDC_DISABLE_PKCE: 'true'
-      OIDC_SHORT_USERNAME: 'true'
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
-  healthCheckExprs:
-  - apiVersion: v1
-    kind: ConfigMap
-    current: has(data) && "pg.default.sftpgo.app" in data && data["pg.default.sftpgo.app"] == "sftpgo"
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: sftpgo
-  namespace: default
+  name: &app sftpgo
+  namespace: &namespace default
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: sftpgo
+      app.kubernetes.io/name: *app
   components:
-  - ../../../../components/oidc
-  - ../../../../components/kopiur
-  - ../../../../components/database/admission/workload
+    - ../../../../components/oidc
+    - ../../../../components/kopiur
+    - ../../../../components/database
+    # - ../../../../components/gatus/guarded
   dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  - name: kopiur
-    namespace: kopiur-system
-  - name: sftpgo-database-auth
-    namespace: default
-  - name: cert-manager-csi-driver
-    namespace: cert-manager
+    - name: kro-config
+      namespace: kro-system
+    - name: kopiur
+      namespace: kopiur-system
   interval: 1h
   path: ./kubernetes/apps/default/sftpgo/app
   postBuild:
     substitute:
-      APP: sftpgo
-      NAMESPACE: default
+      APP: *app
+      NAMESPACE: *namespace
       KOPIUR_CAPACITY: 1Gi
-      OIDC_DISPLAY_NAME: SFTPGo
+      OIDC_DISPLAY_NAME: "SFTPGo"
       OIDC_CALLBACK: /web/oidc/redirect
-      OIDC_DISABLE_PKCE: 'true'
-      OIDC_SHORT_USERNAME: 'true'
+      OIDC_DISABLE_PKCE: "true" # PKCE is only supported in Enterprise, bruh
+      OIDC_SHORT_USERNAME: "true"
     substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: sftpgo
-  targetNamespace: default
+  targetNamespace: *namespace
   timeout: 5m
   wait: false
+

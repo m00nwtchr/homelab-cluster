@@ -1,87 +1,37 @@
 ---
-# Database authorization is reconciled before the workload.
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: maubot-database-auth
-  namespace: matrix
-spec:
-  components:
-  - ../admission/manual
-  dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  interval: 1h
-  retryInterval: 1m
-  path: ./kubernetes/components/database/provision
-  prune: true
-  sourceRef:
-    kind: ExternalArtifact
-    name: maubot
-  targetNamespace: matrix
-  timeout: 10m
-  wait: false
-  healthChecks:
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    name: maubot
-    namespace: matrix
-  - apiVersion: v1
-    kind: ConfigMap
-    name: database-client-registry
-    namespace: kro-system
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: maubot
-  postBuild:
-    substitute:
-      APP: maubot
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
-  healthCheckExprs:
-  - apiVersion: v1
-    kind: ConfigMap
-    current: has(data) && "pg.matrix.maubot.app" in data && data["pg.matrix.maubot.app"] == "maubot"
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: maubot
-  namespace: matrix
+  name: &app maubot
+  namespace: &namespace matrix
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: maubot
+      app.kubernetes.io/name: *app
   components:
-  - ../../../../components/database/admission/workload
+    - ../../../../components/database
   healthChecks:
-  - apiVersion: helm.toolkit.fluxcd.io/v2
-    kind: HelmRelease
-    name: maubot
-    namespace: matrix
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: *app
+      namespace: *namespace
   dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  - name: maubot-database-auth
-    namespace: matrix
-  - name: cert-manager-csi-driver
-    namespace: cert-manager
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   path: ./kubernetes/apps/matrix/maubot/app
   postBuild:
     substitute:
-      APP: maubot
+      APP: *app
     substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: maubot
-  targetNamespace: matrix
+  targetNamespace: *namespace
   timeout: 5m
+

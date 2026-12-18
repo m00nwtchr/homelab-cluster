@@ -1,86 +1,36 @@
 ---
-# Database authorization is reconciled before the workload.
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: n8n-database-auth
-  namespace: automation
+  name: &app n8n
+  namespace: &namespace automation
 spec:
-  components:
-  - ../admission/manual
-  dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  interval: 1h
-  retryInterval: 1m
-  path: ./kubernetes/components/database/provision
-  prune: true
-  sourceRef:
-    kind: ExternalArtifact
-    name: n8n
-  targetNamespace: automation
-  timeout: 10m
-  wait: false
-  healthChecks:
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    name: n8n
-    namespace: automation
-  - apiVersion: v1
-    kind: ConfigMap
-    name: database-client-registry
-    namespace: kro-system
+  targetNamespace: *namespace
   commonMetadata:
     labels:
-      app.kubernetes.io/name: n8n
-  postBuild:
-    substitute:
-      APP: n8n
-    substituteFrom:
-    - kind: Secret
-      name: cluster-secrets
-  healthCheckExprs:
-  - apiVersion: v1
-    kind: ConfigMap
-    current: has(data) && "pg.automation.n8n.app" in data && data["pg.automation.n8n.app"] == "n8n"
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: n8n
-  namespace: automation
-spec:
-  targetNamespace: automation
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: n8n
+      app.kubernetes.io/name: *app
   components:
-  - ../../../../components/kopiur
-  - ../../../../components/database/admission/workload
-  - ../../../../components/gatus/guarded
+    - ../../../../components/kopiur
+    - ../../../../components/database
+    - ../../../../components/gatus/guarded
   interval: 30m
   timeout: 5m
-  path: ./kubernetes/apps/automation/n8n/app
+  path: "./kubernetes/apps/automation/n8n/app"
   prune: true
   sourceRef:
     kind: ExternalArtifact
     name: n8n
   wait: false
   dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  - name: kopiur
-    namespace: kopiur-system
-  - name: n8n-database-auth
-    namespace: automation
-  - name: cert-manager-csi-driver
-    namespace: cert-manager
+    - name: kro-config
+      namespace: kro-system
+    - name: kopiur
+      namespace: kopiur-system
   postBuild:
     substitute:
-      APP: n8n
+      APP: *app
     substituteFrom:
-    - kind: Secret
-      name: cluster-secrets
+      - kind: Secret
+        name: cluster-secrets
+

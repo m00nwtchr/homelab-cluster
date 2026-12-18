@@ -1,91 +1,37 @@
 ---
-# Database authorization is reconciled before the workload.
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: attic-database-auth
-  namespace: default
-spec:
-  components:
-  - ../admission/manual
-  dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  interval: 1h
-  retryInterval: 1m
-  path: ./kubernetes/components/database/provision
-  prune: true
-  sourceRef:
-    kind: ExternalArtifact
-    name: attic
-  targetNamespace: default
-  timeout: 10m
-  wait: false
-  healthChecks:
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    name: attic
-    namespace: default
-  - apiVersion: v1
-    kind: ConfigMap
-    name: database-client-registry
-    namespace: kro-system
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: attic
-  postBuild:
-    substitute:
-      APP: attic
-      NAMESPACE: default
-      S3_ID_KEY: AWS_ACCESS_KEY_ID
-      S3_SECRET_KEY: AWS_SECRET_ACCESS_KEY
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
-  healthCheckExprs:
-  - apiVersion: v1
-    kind: ConfigMap
-    current: has(data) && "pg.default.attic.app" in data && data["pg.default.attic.app"] == "attic"
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: attic
-  namespace: default
+  name: &app attic
+  namespace: &namespace default
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: attic
+      app.kubernetes.io/name: *app
   components:
-  - ../../../../components/database/admission/workload
-  - ../../../../components/s3
-  - ../../../../components/secret
+    - ../../../../components/database
+    - ../../../../components/s3
+    - ../../../../components/secret
   dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  - name: attic-database-auth
-    namespace: default
-  - name: cert-manager-csi-driver
-    namespace: cert-manager
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   path: ./kubernetes/apps/default/attic/app
   postBuild:
     substitute:
-      APP: attic
-      NAMESPACE: default
+      APP: *app
+      NAMESPACE: *namespace
       S3_ID_KEY: AWS_ACCESS_KEY_ID
       S3_SECRET_KEY: AWS_SECRET_ACCESS_KEY
     substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: attic
-  targetNamespace: default
+  targetNamespace: *namespace
   timeout: 5m
   wait: false

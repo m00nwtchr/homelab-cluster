@@ -1,100 +1,44 @@
 ---
-# Database authorization is reconciled before the workload.
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: freshrss-database-auth
-  namespace: default
-spec:
-  components:
-  - ../admission/manual
-  dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  interval: 1h
-  retryInterval: 1m
-  path: ./kubernetes/components/database/provision
-  prune: true
-  sourceRef:
-    kind: ExternalArtifact
-    name: freshrss
-  targetNamespace: default
-  timeout: 10m
-  wait: false
-  healthChecks:
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    name: freshrss
-    namespace: default
-  - apiVersion: v1
-    kind: ConfigMap
-    name: database-client-registry
-    namespace: kro-system
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: freshrss
-  postBuild:
-    substitute:
-      APP: freshrss
-      NAMESPACE: default
-      GATUS_STATUS: '401'
-      OIDC_DISPLAY_NAME: FreshRSS
-      OIDC_CALLBACK: /i/oidc/
-      OIDC_SHORT_USERNAME: 'true'
-      OIDC_DISABLE_PKCE: 'true'
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
-  healthCheckExprs:
-  - apiVersion: v1
-    kind: ConfigMap
-    current: has(data) && "pg.default.freshrss.app" in data && data["pg.default.freshrss.app"] == "freshrss"
-  - apiVersion: kro.run/v1alpha1
-    kind: PostgresDatabase
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: freshrss
-  namespace: default
+  name: &app freshrss
+  namespace: &namespace default
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: freshrss
+      app.kubernetes.io/name: *app
   components:
-  - ../../../../components/oidc
-  - ../../../../components/kopiur
-  - ../../../../components/database/admission/workload
-  - ../../../../components/gatus/guarded
+    - ../../../../components/oidc
+    - ../../../../components/kopiur
+    - ../../../../components/database
+    - ../../../../components/gatus/guarded
   dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  - name: kopiur
-    namespace: kopiur-system
-  - name: freshrss-database-auth
-    namespace: default
-  - name: cert-manager-csi-driver
-    namespace: cert-manager
+    - name: kro-config
+      namespace: kro-system
+    - name: kopiur
+      namespace: kopiur-system
   interval: 1h
   path: ./kubernetes/apps/default/freshrss/app
   postBuild:
     substitute:
-      APP: freshrss
-      NAMESPACE: default
-      GATUS_STATUS: '401'
-      OIDC_DISPLAY_NAME: FreshRSS
+      APP: *app
+      NAMESPACE: *namespace
+      GATUS_STATUS: "401"
+      OIDC_DISPLAY_NAME: "FreshRSS"
       OIDC_CALLBACK: /i/oidc/
-      OIDC_SHORT_USERNAME: 'true'
-      OIDC_DISABLE_PKCE: 'true'
+      OIDC_SHORT_USERNAME: "true"
+      OIDC_DISABLE_PKCE: "true"
     substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: freshrss
-  targetNamespace: default
+  targetNamespace: *namespace
   timeout: 5m
   wait: false
+

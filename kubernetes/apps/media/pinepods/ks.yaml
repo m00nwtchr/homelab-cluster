@@ -1,100 +1,43 @@
 ---
-# Database authorization is reconciled before the workload.
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: pinepods-database-auth
-  namespace: media
-spec:
-  components:
-  - ../../dragonfly/authorization
-  dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  interval: 1h
-  retryInterval: 1m
-  path: ./kubernetes/components/database/provision
-  prune: true
-  sourceRef:
-    kind: ExternalArtifact
-    name: pinepods
-  targetNamespace: media
-  timeout: 10m
-  wait: false
-  healthChecks:
-  - apiVersion: kro.run/v1alpha1
-    kind: DragonflyClient
-    name: pinepods
-    namespace: media
-  - apiVersion: v1
-    kind: ConfigMap
-    name: database-client-registry
-    namespace: kro-system
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: pinepods
-  postBuild:
-    substitute:
-      APP: pinepods
-      NAMESPACE: media
-      KOPIUR_CAPACITY: 1Gi
-      OIDC_DISPLAY_NAME: PinePods
-      OIDC_CALLBACK: /api/auth/callback
-      OIDC_DISABLE_PKCE: 'true'
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
-  healthCheckExprs:
-  - apiVersion: v1
-    kind: ConfigMap
-    current: has(data) && "df.media.pinepods" in data && data["df.media.pinepods"] == "pinepods"
-  - apiVersion: kro.run/v1alpha1
-    kind: DragonflyClient
-    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: pinepods
-  namespace: media
+  name: &app pinepods
+  namespace: &namespace media
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: pinepods
+      app.kubernetes.io/name: *app
   components:
-  - ../../../../components/oidc
-  - ../../../../components/kopiur
-  - ../../../../components/database/pass
-  - ../../../../components/dragonfly/acl
-  - ../../../../components/dragonfly/base/proxy
-  - ../../../../components/gatus/guarded
+    - ../../../../components/oidc
+    - ../../../../components/kopiur
+    - ../../../../components/database/pass
+    - ../../../../components/dragonfly
+    - ../../../../components/gatus/guarded
   dependsOn:
-  - name: kro-config
-    namespace: kro-system
-  - name: kopiur
-    namespace: kopiur-system
-  - name: pinepods-database-auth
-    namespace: media
-  - name: cert-manager-csi-driver
-    namespace: cert-manager
+    - name: kro-config
+      namespace: kro-system
+    - name: kopiur
+      namespace: kopiur-system
   interval: 1h
   path: ./kubernetes/apps/media/pinepods/app
   postBuild:
     substitute:
-      APP: pinepods
-      NAMESPACE: media
+      APP: *app
+      NAMESPACE: *namespace
       KOPIUR_CAPACITY: 1Gi
-      OIDC_DISPLAY_NAME: PinePods
+      OIDC_DISPLAY_NAME: "PinePods"
       OIDC_CALLBACK: /api/auth/callback
-      OIDC_DISABLE_PKCE: 'true'
+      OIDC_DISABLE_PKCE: "true"
     substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: pinepods
-  targetNamespace: media
+  targetNamespace: *namespace
   timeout: 5m
   wait: false
