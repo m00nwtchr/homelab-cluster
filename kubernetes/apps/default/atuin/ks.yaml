@@ -1,33 +1,85 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Database authorization is reconciled before the workload.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app atuin
-  namespace: &namespace default
+  name: atuin-database-auth
+  namespace: default
+spec:
+  components:
+  - ../admission/manual
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/components/database/provision
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: atuin
+  targetNamespace: default
+  timeout: 10m
+  wait: false
+  healthChecks:
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    name: atuin
+    namespace: default
+  - apiVersion: v1
+    kind: ConfigMap
+    name: database-client-registry
+    namespace: kro-system
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: atuin
+  postBuild:
+    substitute:
+      APP: atuin
+      NAMESPACE: default
+    substituteFrom:
+    - name: cluster-secrets
+      kind: Secret
+  healthCheckExprs:
+  - apiVersion: v1
+    kind: ConfigMap
+    current: has(data) && "pg.default.atuin.app" in data && data["pg.default.atuin.app"] == "atuin"
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: atuin
+  namespace: default
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: *app
+      app.kubernetes.io/name: atuin
   components:
-    - ../../../../components/database
+  - ../../../../components/database/admission/workload
   dependsOn:
-    - name: kro-config
-      namespace: kro-system
+  - name: kro-config
+    namespace: kro-system
+  - name: atuin-database-auth
+    namespace: default
+  - name: cert-manager-csi-driver
+    namespace: cert-manager
   interval: 1h
   path: ./kubernetes/apps/default/atuin/app
   postBuild:
     substitute:
-      APP: *app
-      NAMESPACE: *namespace
+      APP: atuin
+      NAMESPACE: default
     substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
+    - name: cluster-secrets
+      kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: atuin
-  targetNamespace: *namespace
+  targetNamespace: default
   timeout: 5m
   wait: false

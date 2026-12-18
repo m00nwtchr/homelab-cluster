@@ -39,3 +39,5 @@ Check direct Paperless and operator-generated Renovate/LiteLLM workloads.
 Existing certificates remain valid until expiry or CA rotation.
 
 The inactive Nitter manifest currently renders a searxng-named HelmRelease; correct that pre-existing mismatch before enabling Nitter.
+
+For the existing-cluster transition, follow the [staged cutover](database-admission-cutover.md).

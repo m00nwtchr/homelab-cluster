@@ -1,0 +1,19 @@
+---
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+- target:
+    group: helm.toolkit.fluxcd.io
+    version: v2
+    kind: HelmRelease
+  patch: "apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nmetadata:\n  name: not-used\nspec:\n  values:\n    defaultPodOptions:\n\
+    \      labels:\n        postgres.naktis.eu/database: ${APP}\n        postgres.naktis.eu/client: app\n      annotations:\n\
+    \        k8s.ksgate.org/postgres-ready: |\n          {\n            \"apiVersion\": \"postgresql.cnpg.io/v1\",\n     \
+    \       \"kind\": \"Cluster\",\n            \"name\": \"postgres\",\n            \"namespace\": \"postgres\",\n      \
+    \      \"expression\": \"resource.status.readyInstances >= 1\"\n          }\n        k8s.ksgate.org/postgres-service:\
+    \ |\n          {\n            \"apiVersion\": \"v1\",\n            \"kind\": \"Service\",\n            \"name\": \"postgres-rw\"\
+    ,\n            \"namespace\": \"postgres\"\n          }\n        k8s.ksgate.org/database-applied: |\n          {\n   \
+    \         \"apiVersion\": \"postgresql.cnpg.io/v1\",\n            \"kind\": \"Database\",\n            \"name\": \"postgres-${APP}\"\
+    ,\n            \"namespace\": \"postgres\",\n            \"expression\": \"resource.status.applied\"\n          }\n  \
+    \    schedulingGates:\n        - name: k8s.ksgate.org/postgres-ready\n        - name: k8s.ksgate.org/postgres-service\n\
+    \        - name: k8s.ksgate.org/database-applied"

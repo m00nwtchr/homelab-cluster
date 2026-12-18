@@ -1,42 +1,98 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Database authorization is reconciled before the workload.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app sonarr
-  namespace: &namespace media
+  name: sonarr-database-auth
+  namespace: media
 spec:
+  components:
+  - ../admission/manual
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/components/database/provision
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: sonarr
+  targetNamespace: media
+  timeout: 10m
+  wait: false
+  healthChecks:
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    name: sonarr
+    namespace: media
+  - apiVersion: v1
+    kind: ConfigMap
+    name: database-client-registry
+    namespace: kro-system
   commonMetadata:
     labels:
-      app.kubernetes.io/name: *app
-  components:
-    - ../../../../components/oidc/envoy
-    - ../../../../components/database
-    - ../../../../components/secret
-    - ../../../../components/dashbrr
-  dependsOn:
-    - name: kro-config
-      namespace: kro-system
-    - name: envoy-gateway
-      namespace: network
-  interval: 1h
-  path: ./kubernetes/apps/media/sonarr/app
+      app.kubernetes.io/name: sonarr
   postBuild:
     substitute:
-      APP: *app
-      NAMESPACE: *namespace
+      APP: sonarr
+      NAMESPACE: media
       OIDC_DISPLAY_NAME: Sonarr
       OIDC_GROUP: admins
       OIDC_SCOPES: '["openid", "profile"]'
       DASHBRR_API_KEY: _AUTH__APIKEY
     substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
+    - name: cluster-secrets
+      kind: Secret
+  healthCheckExprs:
+  - apiVersion: v1
+    kind: ConfigMap
+    current: has(data) && "pg.media.sonarr.app" in data && data["pg.media.sonarr.app"] == "sonarr"
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: sonarr
+  namespace: media
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: sonarr
+  components:
+  - ../../../../components/oidc/envoy
+  - ../../../../components/database/admission/workload
+  - ../../../../components/secret
+  - ../../../../components/dashbrr
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  - name: envoy-gateway
+    namespace: network
+  - name: sonarr-database-auth
+    namespace: media
+  - name: cert-manager-csi-driver
+    namespace: cert-manager
+  interval: 1h
+  path: ./kubernetes/apps/media/sonarr/app
+  postBuild:
+    substitute:
+      APP: sonarr
+      NAMESPACE: media
+      OIDC_DISPLAY_NAME: Sonarr
+      OIDC_GROUP: admins
+      OIDC_SCOPES: '["openid", "profile"]'
+      DASHBRR_API_KEY: _AUTH__APIKEY
+    substituteFrom:
+    - name: cluster-secrets
+      kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: sonarr
-  targetNamespace: *namespace
+  targetNamespace: media
   timeout: 5m
   wait: false

@@ -1,43 +1,101 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Database authorization is reconciled before the workload.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app gotosocial
-  namespace: &namespace fediverse
+  name: gotosocial-database-auth
+  namespace: fediverse
 spec:
+  components:
+  - ../admission/manual
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/components/database/provision
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: gotosocial
+  targetNamespace: fediverse
+  timeout: 10m
+  wait: false
+  healthChecks:
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    name: gotosocial
+    namespace: fediverse
+  - apiVersion: v1
+    kind: ConfigMap
+    name: database-client-registry
+    namespace: kro-system
   commonMetadata:
     labels:
-      app.kubernetes.io/name: *app
-  components:
-    - ../../../../components/oidc
-    - ../../../../components/kopiur
-    - ../../../../components/database
-  dependsOn:
-    - name: kro-config
-      namespace: kro-system
-    - name: kopiur
-      namespace: kopiur-system
-  interval: 1h
-  path: ./kubernetes/apps/fediverse/gotosocial/app
+      app.kubernetes.io/name: gotosocial
   postBuild:
     substitute:
-      APP: *app
+      APP: gotosocial
       DATABASE_CONTAINER: main
-      NAMESPACE: *namespace
+      NAMESPACE: fediverse
       SUBDOMAIN: gts
       KOPIUR_CAPACITY: 10Gi
       OIDC_DISPLAY_NAME: GoToSocial
       OIDC_CALLBACK: /auth/callback
-      OIDC_DISABLE_PKCE: "true"
+      OIDC_DISABLE_PKCE: 'true'
     substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
+    - name: cluster-secrets
+      kind: Secret
+  healthCheckExprs:
+  - apiVersion: v1
+    kind: ConfigMap
+    current: has(data) && "pg.fediverse.gotosocial.app" in data && data["pg.fediverse.gotosocial.app"] == "gotosocial"
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: gotosocial
+  namespace: fediverse
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: gotosocial
+  components:
+  - ../../../../components/oidc
+  - ../../../../components/kopiur
+  - ../../../../components/database/admission/workload
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  - name: kopiur
+    namespace: kopiur-system
+  - name: gotosocial-database-auth
+    namespace: fediverse
+  - name: cert-manager-csi-driver
+    namespace: cert-manager
+  interval: 1h
+  path: ./kubernetes/apps/fediverse/gotosocial/app
+  postBuild:
+    substitute:
+      APP: gotosocial
+      DATABASE_CONTAINER: main
+      NAMESPACE: fediverse
+      SUBDOMAIN: gts
+      KOPIUR_CAPACITY: 10Gi
+      OIDC_DISPLAY_NAME: GoToSocial
+      OIDC_CALLBACK: /auth/callback
+      OIDC_DISABLE_PKCE: 'true'
+    substituteFrom:
+    - name: cluster-secrets
+      kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: gotosocial
-  targetNamespace: *namespace
+  targetNamespace: fediverse
   timeout: 5m
   wait: false

@@ -36,24 +36,78 @@ spec:
   targetNamespace: *namespace
   timeout: 5m
 ---
-# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Database authorization is reconciled before the workload.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: renovate-operator-config-database-auth
+  namespace: renovate
+spec:
+  components:
+  - ../../dragonfly/authorization
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/components/database/provision
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: renovate-operator
+  targetNamespace: renovate
+  timeout: 10m
+  wait: false
+  healthChecks:
+  - apiVersion: kro.run/v1alpha1
+    kind: DragonflyClient
+    name: renovate
+    namespace: renovate
+  - apiVersion: v1
+    kind: ConfigMap
+    name: database-client-registry
+    namespace: kro-system
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: renovate-operator
+  postBuild:
+    substitute:
+      APP: renovate
+      DRAGONFLY_SERVICE_ACCOUNT: renovate
+      S3_ID_KEY: AWS_ACCESS_KEY_ID
+      S3_SECRET_KEY: AWS_SECRET_ACCESS_KEY
+    substituteFrom:
+    - kind: Secret
+      name: cluster-secrets
+  healthCheckExprs:
+  - apiVersion: v1
+    kind: ConfigMap
+    current: has(data) && "df.renovate.renovate" in data && data["df.renovate.renovate"] == "renovate"
+  - apiVersion: kro.run/v1alpha1
+    kind: DragonflyClient
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: renovate-operator-config
-  namespace: &namespace renovate
+  namespace: renovate
 spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: renovate-operator
   components:
-    - ../../../../components/dragonfly/manual
-    - ../../../../components/s3
+  - ../../../../components/dragonfly/acl
+  - ../../../../components/s3
   dependsOn:
-    - name: kro-config
-      namespace: kro-system
-    - name: renovate-operator
-      namespace: *namespace
+  - name: kro-config
+    namespace: kro-system
+  - name: renovate-operator
+    namespace: renovate
+  - name: renovate-operator-config-database-auth
+    namespace: renovate
+  - name: cert-manager-csi-driver
+    namespace: cert-manager
   interval: 1h
   path: ./kubernetes/apps/renovate/renovate-operator/config
   prune: true
@@ -64,11 +118,11 @@ spec:
       S3_ID_KEY: AWS_ACCESS_KEY_ID
       S3_SECRET_KEY: AWS_SECRET_ACCESS_KEY
     substituteFrom:
-      - kind: Secret
-        name: cluster-secrets
+    - kind: Secret
+      name: cluster-secrets
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: renovate-operator
-  targetNamespace: *namespace
+  targetNamespace: renovate
   timeout: 5m

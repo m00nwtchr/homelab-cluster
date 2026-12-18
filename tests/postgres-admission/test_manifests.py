@@ -46,9 +46,10 @@ class PostgresAdmission(unittest.TestCase):
         self.assertNotIn("ServiceAccount", {r["kind"] for r in resources.values()})
         self.assertEqual(resources["requestRoles"]["subjects"][0]["name"], "${client.serviceAccount}")
         self.assertIn('"name":c.serviceAccount', resources["approvalBindings"]["subjects"])
-        self.assertIn("issuerBinding.filter", resources["requestRoles"]["metadata"]["annotations"]["postgres.naktis.eu/issuer-guard"])
-        self.assertEqual(resources["issuerBinding"]["spec"]["policyName"], "postgres-client-issuer")
-        self.assertEqual(resources["issuerBinding"]["spec"]["paramRef"]["parameterNotFoundAction"], "Deny")
+        self.assertNotIn("issuerBinding", resources)
+        self.assertIn("registryInput", resources)
+        self.assertIn("validationBinding", resources["requestRoles"]["metadata"]["annotations"]["database.naktis.eu/validation-binding"])
+        self.assertIn("approvalBindings", resources["requestRoles"]["metadata"]["annotations"]["database.naktis.eu/approval-bindings"])
 
         for binding in ["mutationBinding", "validationBinding"]:
             spec = resources[binding]["spec"]
@@ -92,9 +93,6 @@ class PostgresAdmission(unittest.TestCase):
             policy = one(KRO + "postgres-client-admission.yaml", kind, "postgres-client-mounts")
             client = next(v for v in policy["spec"]["variables"] if v["name"] == "client")
             self.assertIn("c.serviceAccount == object.spec.serviceAccountName", client["expression"])
-        issuer = one(KRO + "postgres-client-admission.yaml", "ValidatingAdmissionPolicy", "postgres-client-issuer")
-        self.assertEqual(issuer["spec"]["paramKind"]["kind"], "PostgresDatabase")
-        self.assertIn("c.serviceAccount", issuer["spec"]["validations"][0]["expression"])
 
     def test_component_does_not_inject_certificates(self):
         component = docs("kubernetes/components/database/admission/kustomization.yaml")[0]
@@ -145,10 +143,34 @@ class PostgresAdmission(unittest.TestCase):
         cmks = docs(CM + "ks.yaml")
         self.assertNotIn("postgres-csi-driver", [d["metadata"]["name"] for d in cmks])
         self.assertTrue(any(d["metadata"]["name"] == "cert-manager-csi-driver" for d in cmks))
-        for name in ("postgres-client-issuer", "dragonfly-client-issuer"):
-            file = "postgres-client-admission.yaml" if name.startswith("postgres") else "dragonfly-client-admission.yaml"
-            guard = one(KRO + file, "ValidatingAdmissionPolicy", name)
-            self.assertIn('["postgres-client-ca", "dfguard-client-ca"]', guard["spec"]["validations"][0]["expression"])
+        self.assertNotIn("issuerBinding", r)
+        self.assertIn("registryInput", r)
+        self.assertNotIn("database.naktis.eu/validation-binding", r["validationBinding"]["metadata"].get("annotations", {}))
+
+    def test_global_guard(self):
+        path = KRO + "database-client-guard.yaml"
+        v = one(path, "ValidatingAdmissionPolicy", "database-client-registry")
+        self.assertEqual(v["spec"]["paramKind"], {"apiVersion": "v1", "kind": "ConfigMap"})
+        b = one(path, "ValidatingAdmissionPolicyBinding", "database-client-registry")
+        self.assertEqual(b["spec"]["paramRef"], {"name": "database-client-registry", "namespace": "kro-system", "parameterNotFoundAction": "Deny"})
+        self.assertEqual(b["spec"]["validationActions"], ["Deny"])
+        self.assertIn('csi.cert-manager.io/issuer-name', v["spec"]["matchConditions"][0]["expression"])
+        self.assertTrue(any("volumeDevices" in x["expression"] for x in v["spec"]["validations"]))
+        e = one(path, "ValidatingAdmissionPolicy", "database-client-ephemeral")
+        self.assertIn("pods/ephemeralcontainers", e["spec"]["matchConstraints"]["resourceRules"][0]["resources"])
+        self.assertIn("dfguard-client-ca", e["spec"]["variables"][0]["expression"])
+        self.assertIn("postgres-client-ca", e["spec"]["variables"][0]["expression"])
+        l = one(path, "ValidatingAdmissionPolicy", "database-client-labels")
+        self.assertIn("oldObject", l["spec"]["variables"][0]["expression"])
+        guard = one(path, "ValidatingAdmissionPolicy", "database-issuer-guard")
+        self.assertNotIn("paramKind", guard["spec"])
+        self.assertIn('["postgres-client-ca", "dfguard-client-ca"]', guard["spec"]["validations"][0]["expression"])
+        self.assertIn("system:serviceaccount:database:dfguard", guard["spec"]["validations"][0]["expression"])
+        registry = one("kubernetes/apps/kro-system/kro/registry/database-client-registry.yaml", "ResourceSet", "database-client-registry")
+        self.assertEqual(registry["spec"]["inputStrategy"]["name"], "Permute")
+        self.assertIn("database.naktis.eu/admission", registry["spec"]["inputsFrom"][0]["selector"]["matchLabels"])
+        kc = one("kubernetes/apps/kro-system/kro/ks.yaml", "Kustomization", "kro-config")
+        self.assertIn({"name": "kro-registry"}, kc["spec"]["dependsOn"])
 
     def test_external_account_and_namespace(self):
         rgd = one(KRO + "postgresdatabase-rgd.yaml", "ResourceGraphDefinition", "postgresdatabase")
@@ -156,7 +178,7 @@ class PostgresAdmission(unittest.TestCase):
         self.assertEqual(rgd["spec"]["schema"]["spec"]["externalAccounts"], "[]string | default=[]")
         self.assertIn("alias in schema.spec.externalAccounts", resources["approvalPolicies"]["spec"]["allowed"]["commonName"]["value"])
         self.assertIn("c.namespace", resources["approvalBindings"]["subjects"])
-        blocky = docs("kubernetes/apps/dns/blocky/ks.yaml")[0]
+        blocky = one("kubernetes/apps/dns/blocky/ks.yaml", "Kustomization", "blocky-database-auth")
         patches = yaml.safe_load(blocky["spec"]["patches"][0]["patch"])
         self.assertEqual(patches[0]["value"], ["grafana-read"])
         self.assertEqual(patches[1]["value"]["namespace"], "observability")
@@ -167,9 +189,14 @@ class PostgresAdmission(unittest.TestCase):
         apps = "ai/honcho ai/litellm ai/memini automation/home-assistant default/attic default/atuin default/dawarich default/mealie default/miniflux default/ntfy default/paperless default/vaultwarden default/vikunja dns/blocky fediverse/gotosocial gitea/forgejo infisical/infisical matrix/mautrix-meta media/autobrr media/bazarr media/immich media/lidarr media/prowlarr media/radarr media/seerr media/sonarr".split()
         for app in apps:
             with self.subTest(app=app):
-                d = next(d for d in docs(f"kubernetes/apps/{app}/ks.yaml") if any("components/database" in c for c in d["spec"].get("components", [])))
+                ds = docs(f"kubernetes/apps/{app}/ks.yaml")
+                d = next(d for d in ds if d["metadata"]["name"].endswith("-database-auth") and any(h["kind"] == "PostgresDatabase" for h in d["spec"]["healthChecks"]))
                 self.assertIn({"name":"kro-config","namespace":"kro-system"}, d["spec"]["dependsOn"])
-                self.assertTrue(any(c.endswith("components/database") or c.endswith("components/database/admission/manual") for c in d["spec"]["components"]))
+                self.assertIn("../admission/manual", d["spec"]["components"])
+                workload = next(x for x in ds if x["metadata"]["name"] == d["metadata"]["name"].removesuffix("-database-auth"))
+                self.assertIn({"name":d["metadata"]["name"],"namespace":d["metadata"]["namespace"]}, workload["spec"]["dependsOn"])
+                self.assertIn({"name":"cert-manager-csi-driver","namespace":"cert-manager"}, workload["spec"]["dependsOn"])
+                self.assertIn("database-client-registry", [h["name"] for h in d["spec"]["healthChecks"]])
         self.assertIn("./admission", docs("kubernetes/components/database/kustomization.yaml")[0]["components"])
 
     def test_pkcs12_helper_script(self):

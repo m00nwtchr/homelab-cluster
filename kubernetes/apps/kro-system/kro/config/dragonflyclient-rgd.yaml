@@ -17,24 +17,6 @@ spec:
       mode: string | enum="proxy,direct" default="proxy"
       container: string | default="app"
   resources:
-  - id: issuerBinding
-    template:
-      apiVersion: admissionregistration.k8s.io/v1
-      kind: ValidatingAdmissionPolicyBinding
-      metadata: &id001
-        name: dfguard.${schema.metadata.namespace}.${schema.metadata.name}
-      spec:
-        policyName: dragonfly-client-issuer
-        validationActions:
-        - Deny
-        paramRef: &id003
-          name: ${schema.metadata.name}
-          namespace: ${schema.metadata.namespace}
-          parameterNotFoundAction: Deny
-        matchResources:
-          namespaceSelector: &id004
-            matchLabels:
-              kubernetes.io/metadata.name: ${schema.metadata.namespace}
   - id: requestRole
     template:
       apiVersion: rbac.authorization.k8s.io/v1
@@ -43,21 +25,26 @@ spec:
         name: dfguard.${schema.metadata.namespace}.${schema.metadata.name}
         namespace: ${schema.metadata.namespace}
         annotations:
-          dragonfly.naktis.eu/issuer-guard: ${issuerBinding.metadata.name}
+          database.naktis.eu/registry-input: ${registryInput.metadata.name}
+          database.naktis.eu/validation-binding: ${validationBinding.metadata.name}
+          database.naktis.eu/approval-binding: ${approvalBinding.metadata.name}
       roleRef:
         apiGroup: rbac.authorization.k8s.io
         kind: ClusterRole
         name: database-workload-request
       subjects:
-      - &id002
-        kind: ServiceAccount
+      - kind: ServiceAccount
         name: ${schema.spec.serviceAccount}
         namespace: ${schema.metadata.namespace}
   - id: policy
     template:
       apiVersion: policy.cert-manager.io/v1alpha1
       kind: CertificateRequestPolicy
-      metadata: *id001
+      metadata:
+        name: dfguard.${schema.metadata.namespace}.${schema.metadata.name}
+        annotations:
+          database.naktis.eu/validation-binding: ${validationBinding.metadata.name}
+          database.naktis.eu/registry-input: ${registryInput.metadata.name}
       spec:
         selector:
           issuerRef:
@@ -78,7 +65,11 @@ spec:
     template:
       apiVersion: rbac.authorization.k8s.io/v1
       kind: ClusterRole
-      metadata: *id001
+      metadata:
+        name: dfguard.${schema.metadata.namespace}.${schema.metadata.name}
+        annotations:
+          database.naktis.eu/validation-binding: ${validationBinding.metadata.name}
+          database.naktis.eu/registry-input: ${registryInput.metadata.name}
       rules:
       - apiGroups:
         - policy.cert-manager.io
@@ -92,23 +83,38 @@ spec:
     template:
       apiVersion: rbac.authorization.k8s.io/v1
       kind: ClusterRoleBinding
-      metadata: *id001
+      metadata:
+        name: dfguard.${schema.metadata.namespace}.${schema.metadata.name}
+        annotations:
+          database.naktis.eu/validation-binding: ${validationBinding.metadata.name}
+          database.naktis.eu/registry-input: ${registryInput.metadata.name}
       roleRef:
         apiGroup: rbac.authorization.k8s.io
         kind: ClusterRole
         name: ${approvalRole.metadata.name}
       subjects:
-      - *id002
+      - kind: ServiceAccount
+        name: ${schema.spec.serviceAccount}
+        namespace: ${schema.metadata.namespace}
   - id: mutationBinding
     template:
       apiVersion: admissionregistration.k8s.io/v1beta1
       kind: MutatingAdmissionPolicyBinding
-      metadata: *id001
+      metadata:
+        name: dfguard.${schema.metadata.namespace}.${schema.metadata.name}
+        annotations:
+          database.naktis.eu/validation-binding: ${validationBinding.metadata.name}
+          database.naktis.eu/registry-input: ${registryInput.metadata.name}
       spec:
         policyName: dragonfly-client-mounts
-        paramRef: *id003
-        matchResources: &id005
-          namespaceSelector: *id004
+        paramRef:
+          name: ${schema.metadata.name}
+          namespace: ${schema.metadata.namespace}
+          parameterNotFoundAction: Deny
+        matchResources:
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ${schema.metadata.namespace}
           objectSelector:
             matchLabels:
               dragonfly.naktis.eu/client: ${schema.metadata.name}
@@ -116,10 +122,44 @@ spec:
     template:
       apiVersion: admissionregistration.k8s.io/v1
       kind: ValidatingAdmissionPolicyBinding
-      metadata: *id001
+      metadata:
+        name: dfguard.${schema.metadata.namespace}.${schema.metadata.name}
+        annotations:
+          database.naktis.eu/registry-input: ${registryInput.metadata.name}
       spec:
         policyName: dragonfly-client-mounts
-        paramRef: *id003
-        matchResources: *id005
+        paramRef:
+          name: ${schema.metadata.name}
+          namespace: ${schema.metadata.namespace}
+          parameterNotFoundAction: Deny
+        matchResources:
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ${schema.metadata.namespace}
+          objectSelector:
+            matchLabels:
+              dragonfly.naktis.eu/client: ${schema.metadata.name}
         validationActions:
         - Deny
+  - id: registryInput
+    template:
+      apiVersion: fluxcd.controlplane.io/v1
+      kind: ResourceSetInputProvider
+      metadata:
+        name: dfguard.${schema.metadata.namespace}.${schema.metadata.name}
+        namespace: kro-system
+        labels:
+          database.naktis.eu/admission: 'true'
+        annotations:
+          fluxcd.controlplane.io/reconcile: enabled
+          fluxcd.controlplane.io/reconcileEvery: 1m
+      spec:
+        type: Static
+        defaultValues:
+          type: dragonfly
+          name: ${schema.metadata.name}
+          namespace: ${schema.metadata.namespace}
+          serviceAccount: ${schema.spec.serviceAccount}
+          identity: ${schema.spec.identity}
+          mode: ${schema.spec.mode}
+          container: ${schema.spec.container}

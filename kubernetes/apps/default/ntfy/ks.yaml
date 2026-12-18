@@ -1,33 +1,84 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Database authorization is reconciled before the workload.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app ntfy
-  namespace: &namespace default
+  name: ntfy-database-auth
+  namespace: default
+spec:
+  components:
+  - ../admission/manual
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/components/database/provision
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: ntfy
+  targetNamespace: default
+  timeout: 10m
+  wait: false
+  healthChecks:
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    name: ntfy
+    namespace: default
+  - apiVersion: v1
+    kind: ConfigMap
+    name: database-client-registry
+    namespace: kro-system
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: ntfy
+  postBuild:
+    substitute:
+      APP: ntfy
+    substituteFrom:
+    - name: cluster-secrets
+      kind: Secret
+  healthCheckExprs:
+  - apiVersion: v1
+    kind: ConfigMap
+    current: has(data) && "pg.default.ntfy.app" in data && data["pg.default.ntfy.app"] == "ntfy"
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: ntfy
+  namespace: default
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: *app
+      app.kubernetes.io/name: ntfy
   components:
-    - ../../../../components/database
-    - ../../../../components/gatus/external
+  - ../../../../components/database/admission/workload
+  - ../../../../components/gatus/external
   dependsOn:
-    - name: kro-config
-      namespace: kro-system
+  - name: kro-config
+    namespace: kro-system
+  - name: ntfy-database-auth
+    namespace: default
+  - name: cert-manager-csi-driver
+    namespace: cert-manager
   interval: 1h
   path: ./kubernetes/apps/default/ntfy/app
   postBuild:
     substitute:
-      APP: *app
+      APP: ntfy
     substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
+    - name: cluster-secrets
+      kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: ntfy
-  targetNamespace: *namespace
+  targetNamespace: default
   timeout: 5m
   wait: false

@@ -1,37 +1,87 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Database authorization is reconciled before the workload.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app mautrix-discord
-  namespace: &namespace matrix
+  name: mautrix-discord-database-auth
+  namespace: matrix
+spec:
+  components:
+  - ../admission/manual
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/components/database/provision
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: mautrix-discord
+  targetNamespace: matrix
+  timeout: 10m
+  wait: false
+  healthChecks:
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    name: mautrix-discord
+    namespace: matrix
+  - apiVersion: v1
+    kind: ConfigMap
+    name: database-client-registry
+    namespace: kro-system
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: mautrix-discord
+  postBuild:
+    substitute:
+      APP: mautrix-discord
+    substituteFrom:
+    - name: cluster-secrets
+      kind: Secret
+  healthCheckExprs:
+  - apiVersion: v1
+    kind: ConfigMap
+    current: has(data) && "pg.matrix.mautrix-discord.app" in data && data["pg.matrix.mautrix-discord.app"] == "mautrix-discord"
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: mautrix-discord
+  namespace: matrix
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: *app
+      app.kubernetes.io/name: mautrix-discord
   components:
-    - ../../../../components/database
+  - ../../../../components/database/admission/workload
   healthChecks:
-    - apiVersion: helm.toolkit.fluxcd.io/v2
-      kind: HelmRelease
-      name: *app
-      namespace: *namespace
+  - apiVersion: helm.toolkit.fluxcd.io/v2
+    kind: HelmRelease
+    name: mautrix-discord
+    namespace: matrix
   dependsOn:
-    - name: kro-config
-      namespace: kro-system
+  - name: kro-config
+    namespace: kro-system
+  - name: mautrix-discord-database-auth
+    namespace: matrix
+  - name: cert-manager-csi-driver
+    namespace: cert-manager
   interval: 1h
   path: ./kubernetes/apps/matrix/mautrix-discord/app
   postBuild:
     substitute:
-      APP: *app
+      APP: mautrix-discord
     substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
+    - name: cluster-secrets
+      kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: mautrix-discord
-  targetNamespace: *namespace
+  targetNamespace: matrix
   timeout: 5m
-

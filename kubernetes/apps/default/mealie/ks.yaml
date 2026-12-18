@@ -1,47 +1,105 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Database authorization is reconciled before the workload.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app mealie
-  namespace: &namespace default
+  name: mealie-database-auth
+  namespace: default
+spec:
+  components:
+  - ../admission/manual
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/components/database/provision
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: mealie
+  targetNamespace: default
+  timeout: 10m
+  wait: false
+  healthChecks:
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    name: mealie
+    namespace: default
+  - apiVersion: v1
+    kind: ConfigMap
+    name: database-client-registry
+    namespace: kro-system
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: mealie
+  postBuild:
+    substitute:
+      APP: mealie
+      NAMESPACE: default
+      CONTROLLER: StatefulSet
+      KOPIUR_CAPACITY: 1Gi
+      OIDC_DISPLAY_NAME: Mealie
+      OIDC_CALLBACK: /login
+      OIDC_LEGACY_CRYPTO: 'true'
+      OIDC_SHORT_USERNAME: 'true'
+    substituteFrom:
+    - name: cluster-secrets
+      kind: Secret
+  healthCheckExprs:
+  - apiVersion: v1
+    kind: ConfigMap
+    current: has(data) && "pg.default.mealie.app" in data && data["pg.default.mealie.app"] == "mealie"
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: mealie
+  namespace: default
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: *app
+      app.kubernetes.io/name: mealie
   components:
-    - ../../../../components/oidc
-    - ../../../../components/kopiur
-    - ../../../../components/database
-    - ../../../../components/gatus/guarded
-    - ../../../../components/keda-http
+  - ../../../../components/oidc
+  - ../../../../components/kopiur
+  - ../../../../components/database/admission/workload
+  - ../../../../components/gatus/guarded
+  - ../../../../components/keda-http
   dependsOn:
-    - name: kro-config
-      namespace: kro-system
-    - name: litellm
-      namespace: ai
-    - name: kopiur
-      namespace: kopiur-system
+  - name: kro-config
+    namespace: kro-system
+  - name: litellm
+    namespace: ai
+  - name: kopiur
+    namespace: kopiur-system
+  - name: mealie-database-auth
+    namespace: default
+  - name: cert-manager-csi-driver
+    namespace: cert-manager
   interval: 1h
   path: ./kubernetes/apps/default/mealie/app
   postBuild:
     substitute:
-      APP: *app
-      NAMESPACE: *namespace
+      APP: mealie
+      NAMESPACE: default
       CONTROLLER: StatefulSet
       KOPIUR_CAPACITY: 1Gi
-      OIDC_DISPLAY_NAME: "Mealie"
+      OIDC_DISPLAY_NAME: Mealie
       OIDC_CALLBACK: /login
-      OIDC_LEGACY_CRYPTO: "true"
-      OIDC_SHORT_USERNAME: "true"
+      OIDC_LEGACY_CRYPTO: 'true'
+      OIDC_SHORT_USERNAME: 'true'
     substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
+    - name: cluster-secrets
+      kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: mealie
-  targetNamespace: *namespace
+  targetNamespace: default
   timeout: 5m
   wait: false

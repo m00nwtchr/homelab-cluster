@@ -139,30 +139,6 @@ spec:
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
-  name: dragonfly-client-issuer
-spec:
-  paramKind:
-    apiVersion: kro.run/v1alpha1
-    kind: DragonflyClient
-  matchConstraints:
-    resourceRules:
-    - apiGroups:
-      - cert-manager.io
-      apiVersions:
-      - v1
-      operations:
-      - CREATE
-      resources:
-      - certificaterequests
-  failurePolicy: Fail
-  validations:
-  - expression: |-
-      request.userInfo.username != "system:serviceaccount:" + params.metadata.namespace + ":" + params.spec.serviceAccount || (object.spec.issuerRef.name in ["postgres-client-ca", "dfguard-client-ca"] && object.spec.issuerRef.kind == "ClusterIssuer" && object.spec.issuerRef.group == "cert-manager.io")
-    message: Database-authorized identities may only use the two restricted workload signers
----
-apiVersion: admissionregistration.k8s.io/v1
-kind: ValidatingAdmissionPolicy
-metadata:
   name: dragonfly-client-schema
 spec:
   matchConstraints:

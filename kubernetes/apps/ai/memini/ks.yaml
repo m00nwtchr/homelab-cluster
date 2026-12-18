@@ -1,25 +1,41 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Database authorization is reconciled before the workload.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app memini
-  namespace: &namespace ai
+  name: memini-database-auth
+  namespace: ai
 spec:
+  components:
+  - ../admission/manual
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/components/database/provision
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: memini
+  targetNamespace: ai
+  timeout: 10m
+  wait: false
+  healthChecks:
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    name: memini
+    namespace: ai
+  - apiVersion: v1
+    kind: ConfigMap
+    name: database-client-registry
+    namespace: kro-system
   commonMetadata:
     labels:
-      app.kubernetes.io/name: *app
-  components:
-    - ../../../../components/database
-    - ../../../../components/secret
-  dependsOn:
-    - name: kro-config
-      namespace: kro-system
-  interval: 1h
-  path: ./kubernetes/apps/ai/memini/app
+      app.kubernetes.io/name: memini
   postBuild:
     substitute:
-      APP: *app
+      APP: memini
       DATABASE_CONTAINER: main
       DATABASE_EXTENSIONS: |
         [
@@ -27,12 +43,53 @@ spec:
           { name: vchord }
         ]
     substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
+    - name: cluster-secrets
+      kind: Secret
+  healthCheckExprs:
+  - apiVersion: v1
+    kind: ConfigMap
+    current: has(data) && "pg.ai.memini.app" in data && data["pg.ai.memini.app"] == "memini"
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: memini
+  namespace: ai
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: memini
+  components:
+  - ../../../../components/database/admission/workload
+  - ../../../../components/secret
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  - name: memini-database-auth
+    namespace: ai
+  - name: cert-manager-csi-driver
+    namespace: cert-manager
+  interval: 1h
+  path: ./kubernetes/apps/ai/memini/app
+  postBuild:
+    substitute:
+      APP: memini
+      DATABASE_CONTAINER: main
+      DATABASE_EXTENSIONS: |
+        [
+          { name: vector },
+          { name: vchord }
+        ]
+    substituteFrom:
+    - name: cluster-secrets
+      kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: memini
-  targetNamespace: *namespace
+  targetNamespace: ai
   timeout: 5m

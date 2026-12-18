@@ -1,31 +1,82 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Database authorization is reconciled before the workload.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app mautrix-meta
-  namespace: &namespace matrix
+  name: mautrix-meta-database-auth
+  namespace: matrix
+spec:
+  components:
+  - ../admission/manual
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/components/database/provision
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: mautrix-meta
+  targetNamespace: matrix
+  timeout: 10m
+  wait: false
+  healthChecks:
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    name: mautrix-meta
+    namespace: matrix
+  - apiVersion: v1
+    kind: ConfigMap
+    name: database-client-registry
+    namespace: kro-system
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: mautrix-meta
+  postBuild:
+    substitute:
+      APP: mautrix-meta
+    substituteFrom:
+    - name: cluster-secrets
+      kind: Secret
+  healthCheckExprs:
+  - apiVersion: v1
+    kind: ConfigMap
+    current: has(data) && "pg.matrix.mautrix-meta.app" in data && data["pg.matrix.mautrix-meta.app"] == "mautrix-meta"
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: mautrix-meta
+  namespace: matrix
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: *app
+      app.kubernetes.io/name: mautrix-meta
   components:
-    - ../../../../components/database
+  - ../../../../components/database/admission/workload
   dependsOn:
-    - name: kro-config
-      namespace: kro-system
+  - name: kro-config
+    namespace: kro-system
+  - name: mautrix-meta-database-auth
+    namespace: matrix
+  - name: cert-manager-csi-driver
+    namespace: cert-manager
   interval: 1h
   path: ./kubernetes/apps/matrix/mautrix-meta/app
   postBuild:
     substitute:
-      APP: *app
+      APP: mautrix-meta
     substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
+    - name: cluster-secrets
+      kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: mautrix-meta
-  targetNamespace: *namespace
+  targetNamespace: matrix
   timeout: 5m

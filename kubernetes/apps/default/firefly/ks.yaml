@@ -1,41 +1,96 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Database authorization is reconciled before the workload.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app firefly
-  namespace: &namespace default
+  name: firefly-database-auth
+  namespace: default
+spec:
+  components:
+  - ../admission/manual
+  - ../../dragonfly/authorization
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/components/database/provision
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: firefly
+  targetNamespace: default
+  timeout: 10m
+  wait: false
+  healthChecks:
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    name: firefly
+    namespace: default
+  - apiVersion: kro.run/v1alpha1
+    kind: DragonflyClient
+    name: firefly
+    namespace: default
+  - apiVersion: v1
+    kind: ConfigMap
+    name: database-client-registry
+    namespace: kro-system
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: firefly
+  postBuild:
+    substitute:
+      APP: firefly
+      DATABASE_CONTAINER: main
+    substituteFrom:
+    - name: cluster-secrets
+      kind: Secret
+  healthCheckExprs:
+  - apiVersion: v1
+    kind: ConfigMap
+    current: |-
+      has(data) && "pg.default.firefly.app" in data && data["pg.default.firefly.app"] == "firefly" && "df.default.firefly" in data && data["df.default.firefly"] == "firefly"
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  - apiVersion: kro.run/v1alpha1
+    kind: DragonflyClient
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: firefly
+  namespace: default
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: *app
+      app.kubernetes.io/name: firefly
   components:
-    - ../../../../components/kopiur
-    - ../../../../components/database/admission/manual
-    - ../../../../components/dragonfly/manual
-    #    - ../../../../components/oidc/envoy
-    - ../../../../components/gatus/guarded
-  #  dependsOn:
-  #    - name: rook-ceph-cluster
-  #      namespace: rook-ceph
+  - ../../../../components/kopiur
+  - ../../../../components/dragonfly/acl
+  - ../../../../components/gatus/guarded
   dependsOn:
-    - name: kro-config
-      namespace: kro-system
+  - name: kro-config
+    namespace: kro-system
+  - name: firefly-database-auth
+    namespace: default
+  - name: cert-manager-csi-driver
+    namespace: cert-manager
   interval: 1h
   path: ./kubernetes/apps/default/firefly/app
   postBuild:
     substitute:
-      APP: *app
+      APP: firefly
       DATABASE_CONTAINER: main
     substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
+    - name: cluster-secrets
+      kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: firefly
-  targetNamespace: *namespace
+  targetNamespace: default
   timeout: 5m
   wait: false
-

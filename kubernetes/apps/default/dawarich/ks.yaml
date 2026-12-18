@@ -1,43 +1,48 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Database authorization is reconciled before the workload.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app dawarich
-  namespace: &namespace default
+  name: dawarich-database-auth
+  namespace: default
 spec:
+  components:
+  - ../admission/manual
+  - ../../dragonfly/authorization
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/components/database/provision
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: dawarich
+  targetNamespace: default
+  timeout: 10m
+  wait: false
+  healthChecks:
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    name: dawarich
+    namespace: default
+  - apiVersion: kro.run/v1alpha1
+    kind: DragonflyClient
+    name: dawarich
+    namespace: default
+  - apiVersion: v1
+    kind: ConfigMap
+    name: database-client-registry
+    namespace: kro-system
   commonMetadata:
     labels:
-      app.kubernetes.io/name: *app
-  components:
-    - ../../../../components/database
-    - ../../../../components/dragonfly
-    - ../../../../components/oidc
-    - ../../../../components/gatus/guarded
-  #  dependsOn:
-  #    - name: rook-ceph-cluster
-  #      namespace: rook-ceph
-  dependsOn:
-    - name: kro-config
-      namespace: kro-system
-  patches:
-    - target:
-        group: kro.run
-        kind: PostgresDatabase
-      patch: |-
-        - op: add
-          path: /spec/clients/0/containers/-
-          value:
-            name: sidekick
-            accounts:
-            - owner
-  interval: 1h
-  path: ./kubernetes/apps/default/dawarich/app
+      app.kubernetes.io/name: dawarich
   postBuild:
     substitute:
-      APP: *app
+      APP: dawarich
       DATABASE_MODE: session
-      NAMESPACE: *namespace
+      NAMESPACE: default
       DATABASE_EXTENSIONS: |
         [
           { name: postgis },
@@ -45,16 +50,80 @@ spec:
           { name: fuzzystrmatch },
           { name: postgis_tiger_geocoder }
         ]
-      OIDC_DISPLAY_NAME: "Dawarich"
+      OIDC_DISPLAY_NAME: Dawarich
       OIDC_CALLBACK: /users/auth/openid_connect/callback
     substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
+    - name: cluster-secrets
+      kind: Secret
+  healthCheckExprs:
+  - apiVersion: v1
+    kind: ConfigMap
+    current: |-
+      has(data) && "pg.default.dawarich.app" in data && data["pg.default.dawarich.app"] == "dawarich" && "df.default.dawarich" in data && data["df.default.dawarich"] == "dawarich"
+  - apiVersion: kro.run/v1alpha1
+    kind: PostgresDatabase
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  - apiVersion: kro.run/v1alpha1
+    kind: DragonflyClient
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  patches:
+  - target:
+      group: kro.run
+      kind: PostgresDatabase
+    patch: |-
+      - op: add
+        path: /spec/clients/0/containers/-
+        value:
+          name: sidekick
+          accounts:
+          - owner
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: dawarich
+  namespace: default
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: dawarich
+  components:
+  - ../../../../components/database/admission/workload
+  - ../../../../components/dragonfly/acl
+  - ../../../../components/dragonfly/base/proxy
+  - ../../../../components/oidc
+  - ../../../../components/gatus/guarded
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  - name: dawarich-database-auth
+    namespace: default
+  - name: cert-manager-csi-driver
+    namespace: cert-manager
+  interval: 1h
+  path: ./kubernetes/apps/default/dawarich/app
+  postBuild:
+    substitute:
+      APP: dawarich
+      DATABASE_MODE: session
+      NAMESPACE: default
+      DATABASE_EXTENSIONS: |
+        [
+          { name: postgis },
+          { name: postgis_topology },
+          { name: fuzzystrmatch },
+          { name: postgis_tiger_geocoder }
+        ]
+      OIDC_DISPLAY_NAME: Dawarich
+      OIDC_CALLBACK: /users/auth/openid_connect/callback
+    substituteFrom:
+    - name: cluster-secrets
+      kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
     name: dawarich
-  targetNamespace: *namespace
+  targetNamespace: default
   timeout: 5m
   wait: false

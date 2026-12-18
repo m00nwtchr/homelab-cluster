@@ -1,33 +1,86 @@
 ---
-# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Database authorization is reconciled before the workload.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app searxng
-  namespace: &namespace default
+  name: searxng-database-auth
+  namespace: default
+spec:
+  components:
+  - ../../dragonfly/authorization
+  dependsOn:
+  - name: kro-config
+    namespace: kro-system
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/components/database/provision
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: searxng
+  targetNamespace: default
+  timeout: 10m
+  wait: false
+  healthChecks:
+  - apiVersion: kro.run/v1alpha1
+    kind: DragonflyClient
+    name: searxng
+    namespace: default
+  - apiVersion: v1
+    kind: ConfigMap
+    name: database-client-registry
+    namespace: kro-system
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: searxng
+  postBuild:
+    substitute:
+      APP: searxng
+      SUBDOMAIN: search
+    substituteFrom:
+    - name: cluster-secrets
+      kind: Secret
+  healthCheckExprs:
+  - apiVersion: v1
+    kind: ConfigMap
+    current: has(data) && "df.default.searxng" in data && data["df.default.searxng"] == "searxng"
+  - apiVersion: kro.run/v1alpha1
+    kind: DragonflyClient
+    current: has(status) && has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: searxng
+  namespace: default
 spec:
   commonMetadata:
     labels:
-      app.kubernetes.io/name: *app
+      app.kubernetes.io/name: searxng
   components:
-    - ../../../../components/dragonfly
-    - ../../../../components/gatus/external
+  - ../../../../components/dragonfly/acl
+  - ../../../../components/dragonfly/base/proxy
+  - ../../../../components/gatus/external
   dependsOn:
-    - name: kro-config
-      namespace: kro-system
+  - name: kro-config
+    namespace: kro-system
+  - name: searxng-database-auth
+    namespace: default
+  - name: cert-manager-csi-driver
+    namespace: cert-manager
   interval: 1h
   retryInterval: 2m
   path: ./kubernetes/apps/default/searxng/app
   postBuild:
     substitute:
-      APP: *app
+      APP: searxng
       SUBDOMAIN: search
     substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
+    - name: cluster-secrets
+      kind: Secret
   prune: true
   sourceRef:
     kind: ExternalArtifact
     name: searxng
-  targetNamespace: *namespace
+  targetNamespace: default
   timeout: 5m
