@@ -15,11 +15,15 @@ spec:
   #  dependsOn:
   #    - name: rook-ceph-cluster
   #      namespace: rook-ceph
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   path: ./kubernetes/apps/default/baikal/app
   postBuild:
     substitute:
       APP: *app
+      DATABASE_CONTAINER: php
     substituteFrom:
       - name: cluster-secrets
         kind: Secret
@@ -31,3 +35,4 @@ spec:
   targetNamespace: *namespace
   timeout: 5m
   wait: false
+

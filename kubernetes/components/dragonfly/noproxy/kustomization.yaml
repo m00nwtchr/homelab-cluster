@@ -5,3 +5,11 @@ kind: Component
 components:
   - ../manual
   - ../base/patch
+patches:
+  - target:
+      group: kro.run
+      kind: DragonflyClient
+    patch: |-
+      - op: replace
+        path: /spec/mode
+        value: direct

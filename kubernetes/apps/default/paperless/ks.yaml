@@ -19,11 +19,15 @@ spec:
     - ../../../../components/dragonfly/noproxy
     - ../../../../components/gatus/guarded
     - ../../../../components/keda-http
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   path: ./kubernetes/apps/default/paperless/app
   postBuild:
     substitute:
       APP: *app
+      DRAGONFLY_MODE: direct
       NAMESPACE: *namespace
       CONTROLLER: StatefulSet
       KOPIUR_PVC: paperless-media

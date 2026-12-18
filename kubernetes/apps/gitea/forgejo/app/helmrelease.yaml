@@ -24,6 +24,10 @@ spec:
     kind: OCIRepository
     name: *app
   values:
+    serviceAccount:
+      create: true
+      name: forgejo
+      automountServiceAccountToken: false
     httpRoute:
       enabled: false
       hostnames: ["git.${MAIN_DOMAIN}"]
@@ -186,43 +190,16 @@ spec:
         persistentVolumeClaim:
           claimName: git
 
-      - name: postgres-forgejo
-        csi:
-          driver: csi.cert-manager.io
-          readOnly: true
-          volumeAttributes:
-            csi.cert-manager.io/issuer-name: postgres-client-ca
-            csi.cert-manager.io/issuer-kind: ClusterIssuer
-            csi.cert-manager.io/key-algorithm: ECDSA
-            csi.cert-manager.io/key-size: "384"
-            csi.cert-manager.io/key-encoding: PKCS8
-            csi.cert-manager.io/key-usages: client auth
-            csi.cert-manager.io/common-name: forgejo
-            csi.cert-manager.io/dns-names: $${POD_NAME}.$${POD_NAMESPACE}.svc.cluster.local
 
-      - name: root-ca
-        configMap:
-          defaultMode: 0600
-          name: root-ca
 
       - name: forgejo-ssh
         secret:
           secretName: forgejo-ssh
 
-    extraInitVolumeMounts:
-      - name: postgres-forgejo
-        mountPath: "/var/run/secrets/postgresql"
-      - name: root-ca
-        mountPath: "/var/run/secrets/root-ca"
-
     extraContainerVolumeMounts:
       - name: git
         mountPath: "/data/git/"
 
-      - name: postgres-forgejo
-        mountPath: "/var/run/secrets/postgresql"
-      - name: root-ca
-        mountPath: "/var/run/secrets/root-ca"
 
       - name: forgejo-ssh
         mountPath: "/data/gitea/ssh/ssh_host_ed25519_key"
@@ -236,6 +213,15 @@ spec:
               kind: Deployment
               name: *app
             patch: |
+              - op: add
+                path: /spec/template/metadata/labels/dragonfly.naktis.eu~1client
+                value: forgejo
+              - op: add
+                path: /spec/template/metadata/labels/postgres.naktis.eu~1database
+                value: forgejo
+              - op: add
+                path: /spec/template/metadata/labels/postgres.naktis.eu~1client
+                value: app
               - op: add
                 path: /spec/template/spec/containers/0/envFrom
                 value:
@@ -307,64 +293,3 @@ spec:
                         configMap:
                           name: gnupg-forgejo-config
                           defaultMode: 384
-          - target:
-              version: v1
-              kind: Deployment
-              name: *app
-            patch: |-
-              apiVersion: apps/v1
-              kind: Deployment
-              metadata:
-                name: ignored
-              spec:
-                template:
-                  spec:
-                    volumes:
-                      - name: dragonfly-certs
-                        csi:
-                          driver: csi.cert-manager.io
-                          readOnly: true
-                          volumeAttributes:
-                            csi.cert-manager.io/issuer-name: dfguard-client-ca
-                            csi.cert-manager.io/issuer-kind: ClusterIssuer
-                            csi.cert-manager.io/key-algorithm: ECDSA
-                            csi.cert-manager.io/key-size: "384"
-                            csi.cert-manager.io/key-encoding: PKCS8
-                            csi.cert-manager.io/key-usages: client auth
-                            csi.cert-manager.io/dns-names: forgejo
-                      - name: root-ca
-                        configMap:
-                          name: root-ca
-                          defaultMode: 0440
-
-                    initContainers:
-                      - name: dragonfly-tunnel
-                        restartPolicy: Always
-                        image: ghcr.io/m00nwtchr/dfguard:rolling@sha256:a3483e958aeb8b97f9a49a774813eba58991a0f28a563f17eeddd86f86714e1e
-                        args: ["tunnel"]
-                        env:
-                          - name: DFGUARD_TUNNEL_CERT
-                            value: /var/run/secrets/dragonfly/tls.crt
-                          - name: DFGUARD_TUNNEL_KEY
-                            value: /var/run/secrets/dragonfly/tls.key
-                          - name: DFGUARD_TUNNEL_CA
-                            value: /var/run/secrets/root-ca/ca.crt
-                          - name: DFGUARD_TUNNEL_UPSTREAM
-                            value: dfguard.database.svc.cluster.local.:6379
-                          - name: DFGUARD_TUNNEL_TCP_NODELAY
-                            value: "true"
-                        volumeMounts:
-                          - name: dragonfly-certs
-                            mountPath: /var/run/secrets/dragonfly
-                            readOnly: true
-                          - name: root-ca
-                            mountPath: /var/run/secrets/root-ca
-                            readOnly: true
-                        securityContext:
-                          allowPrivilegeEscalation: false
-                          readOnlyRootFilesystem: true
-                          capabilities:
-                            drop:
-                              - ALL
-                          seccompProfile:
-                            type: RuntimeDefault

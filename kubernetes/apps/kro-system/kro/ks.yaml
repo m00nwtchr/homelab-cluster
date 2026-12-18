@@ -28,6 +28,11 @@ spec:
   components: []
   dependsOn:
     - name: kro
+    - name: kro-registry
+    - name: cert-manager-approver-policy
+      namespace: cert-manager
+    - name: cert-manager-csi-driver
+      namespace: cert-manager
   interval: 1h
   retryInterval: 2m
   path: ./kubernetes/apps/kro-system/kro/config
@@ -39,5 +44,32 @@ spec:
     - apiVersion: kro.run/v1alpha1
       kind: ResourceGraphDefinition
       name: postgresdatabase
+    - apiVersion: kro.run/v1alpha1
+      kind: ResourceGraphDefinition
+      name: dragonflyclient
+  timeout: 5m
+  wait: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kro-registry
+spec:
+  interval: 1h
+  retryInterval: 1m
+  path: ./kubernetes/apps/kro-system/kro/registry
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: kro
+  healthChecks:
+    - apiVersion: fluxcd.controlplane.io/v1
+      kind: ResourceSet
+      name: database-client-registry
+      namespace: kro-system
+    - apiVersion: v1
+      kind: ConfigMap
+      name: database-client-registry
+      namespace: kro-system
   timeout: 5m
   wait: false

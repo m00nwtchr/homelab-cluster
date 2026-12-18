@@ -10,7 +10,7 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   components:
-    - ../../../../components/database/manual
+    - ../../../../components/database/admission/manual
     - ../../../../components/dragonfly/manual
     - ../../../../components/oidc
   healthChecks:
@@ -18,11 +18,17 @@ spec:
       kind: HelmRelease
       name: *app
       namespace: *namespace
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   path: ./kubernetes/apps/infisical/infisical/app
   postBuild:
     substitute:
       APP: *app
+      DRAGONFLY_SERVICE_ACCOUNT: infisical-infisical
+      DATABASE_CONTAINER: infisical-standalone-postgres-infisical
+      DATABASE_SERVICE_ACCOUNT: infisical-infisical
       NAMESPACE: *namespace
       NAME: Infisical
       OIDC_CALLBACK: /api/v1/sso/oidc/callback

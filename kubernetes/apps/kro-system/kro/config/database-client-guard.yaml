@@ -1,0 +1,211 @@
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: database-client-registry
+spec:
+  paramKind:
+    apiVersion: v1
+    kind: ConfigMap
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups:
+      - ''
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      resources:
+      - pods
+  matchConditions:
+  - name: database-client
+    expression: |-
+      (has(object.metadata.labels) && ["postgres.naktis.eu/database", "postgres.naktis.eu/client", "dragonfly.naktis.eu/client"].exists(k, k in object.metadata.labels)) || (has(object.spec.volumes) && object.spec.volumes.exists(v, has(v.csi) && has(v.csi.volumeAttributes) && "csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes && v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] in ["postgres-client-ca", "dfguard-client-ca"]))
+  variables:
+  - name: labels
+    expression: 'has(object.metadata.labels) ? object.metadata.labels : {}'
+  - name: volumes
+    expression: 'has(object.spec.volumes) ? object.spec.volumes : []'
+  - name: pgvols
+    expression: |-
+      variables.volumes.filter(v, has(v.csi) && has(v.csi.volumeAttributes) && "csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes && v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] == "postgres-client-ca")
+  - name: dfvols
+    expression: |-
+      variables.volumes.filter(v, has(v.csi) && has(v.csi.volumeAttributes) && "csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes && v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] == "dfguard-client-ca")
+  - name: pg
+    expression: |-
+      "pg." + request.namespace + "." + ("postgres.naktis.eu/database" in variables.labels ? variables.labels["postgres.naktis.eu/database"] : "") + "." + ("postgres.naktis.eu/client" in variables.labels ? variables.labels["postgres.naktis.eu/client"] : "")
+  - name: df
+    expression: '"df." + request.namespace + "." + ("dragonfly.naktis.eu/client" in variables.labels ? variables.labels["dragonfly.naktis.eu/client"]
+      : "")'
+  - name: pgOn
+    expression: size(variables.pgvols) > 0 || "postgres.naktis.eu/database" in variables.labels || "postgres.naktis.eu/client"
+      in variables.labels
+  - name: dfOn
+    expression: size(variables.dfvols) > 0 || "dragonfly.naktis.eu/client" in variables.labels
+  - name: pgAliases
+    expression: 'variables.pgOn && (variables.pg + ".aliases") in params.data ? params.data[variables.pg + ".aliases"].split(",")
+      : []'
+  - name: pgNames
+    expression: variables.pgvols.map(v, v.name)
+  - name: dfNames
+    expression: variables.dfvols.map(v, v.name)
+  validations:
+  - expression: |-
+      !variables.pgOn || ("postgres.naktis.eu/database" in variables.labels && "postgres.naktis.eu/client" in variables.labels && variables.pg in params.data && params.data[variables.pg] == object.spec.serviceAccountName && object.spec.serviceAccountName != "default" && size(variables.pgAliases) > 0)
+    message: PostgreSQL admission registry has no matching client identity
+  - expression: |-
+      !variables.dfOn || ("dragonfly.naktis.eu/client" in variables.labels && variables.df in params.data && params.data[variables.df] == object.spec.serviceAccountName && object.spec.serviceAccountName != "default")
+    message: Dragonfly admission registry has no matching client identity
+  - expression: |-
+      !variables.pgOn || (size(variables.pgvols) == size(variables.pgAliases) && variables.pgAliases.all(a, variables.pgvols.exists(v, v.name == "pg-client-" + a && v.csi.driver == "csi.cert-manager.io" && v.csi.readOnly && (variables.pg + ".role." + a) in params.data && v.csi.volumeAttributes == {"csi.cert-manager.io/issuer-name": "postgres-client-ca", "csi.cert-manager.io/issuer-kind": "ClusterIssuer", "csi.cert-manager.io/issuer-group": "cert-manager.io", "csi.cert-manager.io/key-algorithm": "ECDSA", "csi.cert-manager.io/key-size": "384", "csi.cert-manager.io/key-encoding": "PKCS8", "csi.cert-manager.io/key-usages": "client auth", "csi.cert-manager.io/duration": "24h", "csi.cert-manager.io/common-name": params.data[variables.pg + ".role." + a]})))
+    message: PostgreSQL CSI volumes do not match registry roles and settings
+  - expression: |-
+      !variables.dfOn || (size(variables.dfvols) == 1 && (variables.df + ".identity") in params.data && variables.dfvols.all(v, v.name == "dragonfly-certs" && v.csi.driver == "csi.cert-manager.io" && v.csi.readOnly && v.csi.volumeAttributes == {"csi.cert-manager.io/issuer-name": "dfguard-client-ca", "csi.cert-manager.io/issuer-kind": "ClusterIssuer", "csi.cert-manager.io/issuer-group": "cert-manager.io", "csi.cert-manager.io/key-algorithm": "ECDSA", "csi.cert-manager.io/key-size": "384", "csi.cert-manager.io/key-encoding": "PKCS8", "csi.cert-manager.io/key-usages": "client auth", "csi.cert-manager.io/duration": "24h", "csi.cert-manager.io/dns-names": params.data[variables.df + ".identity"]}))
+    message: Dragonfly CSI volume does not match registry identity and settings
+  - expression: '!(variables.pgOn || variables.dfOn) || variables.volumes.exists(v, v.name == "root-ca" && has(v.configMap)
+      && v.configMap.name == "root-ca")'
+    message: Expected shared root CA volume
+  - expression: |-
+      !has(object.spec.containers) || object.spec.containers.all(c, (!has(c.volumeMounts) || c.volumeMounts.all(m,
+        (!(m.name in variables.pgNames) || (variables.pgAliases.exists(a, m.name == "pg-client-" + a && (variables.pg + ".mount.app." + c.name + "." + a) in params.data &&
+          m.mountPath == (a == "owner" ? "/var/run/secrets/postgresql" : "/var/run/secrets/postgresql-" + a) && m.readOnly && !has(m.subPath) && !has(m.subPathExpr)))) &&
+        (!(m.name in variables.dfNames) || ((variables.df + ".mount.app." + c.name) in params.data && m.mountPath == "/var/run/secrets/dragonfly" && m.readOnly && !has(m.subPath) && !has(m.subPathExpr))))) && (!has(c.volumeDevices) || c.volumeDevices.all(m, !(m.name in variables.pgNames) && !(m.name in variables.dfNames))))
+    message: Unauthorized database certificate mount in containers
+  - expression: |-
+      !variables.pgOn || !has(object.spec.containers) || object.spec.containers.all(c, variables.pgAliases.all(a, !((variables.pg + ".mount.app." + c.name + "." + a) in params.data) || (has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "pg-client-" + a) && c.volumeMounts.exists(m, m.name == "root-ca" && m.mountPath == "/var/run/secrets/root-ca"))))
+    message: Required PostgreSQL container mount is missing
+  - expression: |-
+      !has(object.spec.initContainers) || object.spec.initContainers.all(c, (!has(c.volumeMounts) || c.volumeMounts.all(m,
+        (!(m.name in variables.pgNames) || (variables.pgAliases.exists(a, m.name == "pg-client-" + a && (variables.pg + ".mount.init." + c.name + "." + a) in params.data &&
+          m.mountPath == (a == "owner" ? "/var/run/secrets/postgresql" : "/var/run/secrets/postgresql-" + a) && m.readOnly && !has(m.subPath) && !has(m.subPathExpr)))) &&
+        (!(m.name in variables.dfNames) || ((variables.df + ".mount.init." + c.name) in params.data && m.mountPath == "/var/run/secrets/dragonfly" && m.readOnly && !has(m.subPath) && !has(m.subPathExpr))))) && (!has(c.volumeDevices) || c.volumeDevices.all(m, !(m.name in variables.pgNames) && !(m.name in variables.dfNames))))
+    message: Unauthorized database certificate mount in initContainers
+  - expression: |-
+      !variables.pgOn || !has(object.spec.initContainers) || object.spec.initContainers.all(c, variables.pgAliases.all(a, !((variables.pg + ".mount.init." + c.name + "." + a) in params.data) || (has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "pg-client-" + a) && c.volumeMounts.exists(m, m.name == "root-ca" && m.mountPath == "/var/run/secrets/root-ca"))))
+    message: Required PostgreSQL container mount is missing
+  - expression: |-
+      !variables.dfOn || ((variables.df + ".target") in params.data && (object.spec.containers.exists(c, params.data[variables.df + ".target"] == "app." + c.name && has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "dragonfly-certs")) || (has(object.spec.initContainers) && object.spec.initContainers.exists(c, params.data[variables.df + ".target"] == "init." + c.name && has(c.restartPolicy) && c.restartPolicy == "Always" && has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "dragonfly-certs")))))
+    message: Required Dragonfly client container is missing
+  - expression: |-
+      !variables.pgOn || ((variables.pg + ".targets") in params.data && params.data[variables.pg + ".targets"].split(",").all(t, object.spec.containers.exists(c, t == "app." + c.name) || (has(object.spec.initContainers) && object.spec.initContainers.exists(c, t == "init." + c.name))))
+    message: A declared PostgreSQL target container is missing
+  - expression: |-
+      !variables.dfOn || (object.spec.containers.exists(c, params.data[variables.df + ".target"] == "app." + c.name && has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "root-ca" && m.mountPath == "/var/run/secrets/root-ca")) || (has(object.spec.initContainers) && object.spec.initContainers.exists(c, params.data[variables.df + ".target"] == "init." + c.name && has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "root-ca" && m.mountPath == "/var/run/secrets/root-ca"))))
+    message: Dragonfly target requires the root CA mount
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: database-client-registry
+spec:
+  policyName: database-client-registry
+  validationActions:
+  - Deny
+  paramRef:
+    name: database-client-registry
+    namespace: kro-system
+    parameterNotFoundAction: Deny
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: database-client-ephemeral
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups:
+      - ''
+      apiVersions:
+      - v1
+      operations:
+      - UPDATE
+      resources:
+      - pods/ephemeralcontainers
+  variables:
+  - name: protectedNames
+    expression: |-
+      has(object.spec.volumes) ? object.spec.volumes.filter(v, has(v.csi) && has(v.csi.volumeAttributes) && "csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes && v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] in ["postgres-client-ca", "dfguard-client-ca"]).map(v, v.name) : []
+  validations:
+  - expression: |-
+      !has(object.spec.ephemeralContainers) || object.spec.ephemeralContainers.all(c, (!has(c.volumeMounts) || c.volumeMounts.all(m, !(m.name in variables.protectedNames))) && (!has(c.volumeDevices) || c.volumeDevices.all(m, !(m.name in variables.protectedNames))))
+    message: Ephemeral containers must never mount a database client certificate
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: database-client-ephemeral
+spec:
+  policyName: database-client-ephemeral
+  validationActions:
+  - Deny
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: database-client-labels
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups:
+      - ''
+      apiVersions:
+      - v1
+      operations:
+      - UPDATE
+      resources:
+      - pods
+  variables:
+  - name: oldLabels
+    expression: 'has(oldObject.metadata.labels) ? oldObject.metadata.labels : {}'
+  - name: newLabels
+    expression: 'has(object.metadata.labels) ? object.metadata.labels : {}'
+  validations:
+  - expression: |-
+      ["postgres.naktis.eu/database", "postgres.naktis.eu/client", "dragonfly.naktis.eu/client"].all(k, (k in variables.oldLabels) == (k in variables.newLabels) && (!(k in variables.oldLabels) || variables.oldLabels[k] == variables.newLabels[k]))
+    message: Database admission labels are immutable on Pods; replace the Pod instead
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: database-client-labels
+spec:
+  policyName: database-client-labels
+  validationActions:
+  - Deny
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: database-issuer-guard
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups:
+      - cert-manager.io
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      resources:
+      - certificaterequests
+  validations:
+  - expression: |-
+      (object.spec.issuerRef.group == "cert-manager.io" && object.spec.issuerRef.kind == "ClusterIssuer" && object.spec.issuerRef.name in ["postgres-client-ca", "dfguard-client-ca"]) ||
+      (request.userInfo.username == "system:serviceaccount:cert-manager:cert-manager") ||
+      (request.userInfo.username == "system:serviceaccount:database:dfguard" && request.namespace == "database" && object.spec.issuerRef.group == "cert-manager.io" && object.spec.issuerRef.kind == "Issuer" && object.spec.issuerRef.name in ["database-server-ca", "dragonfly-client-ca"])
+    message: Only the built-in certificate controller and explicitly authorized infrastructure identity may request non-workload
+      issuers
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: database-issuer-guard
+spec:
+  policyName: database-issuer-guard
+  validationActions:
+  - Deny

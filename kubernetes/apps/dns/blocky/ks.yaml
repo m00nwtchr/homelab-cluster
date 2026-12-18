@@ -12,6 +12,28 @@ spec:
   components:
     - ../../../../components/database
     - ../../../../components/dragonfly
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
+  patches:
+    - target:
+        group: kro.run
+        kind: PostgresDatabase
+      patch: |-
+        - op: add
+          path: /spec/externalAccounts
+          value:
+          - grafana-read
+        - op: add
+          path: /spec/clients/-
+          value:
+            name: grafana
+            namespace: observability
+            serviceAccount: grafana-sa
+            containers:
+            - name: grafana
+              accounts:
+              - grafana-read
   interval: 1h
   path: ./kubernetes/apps/dns/blocky/app
   postBuild:

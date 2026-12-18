@@ -12,11 +12,15 @@ spec:
   components:
     - ../../../../components/oidc
     - ../../../../components/database
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   path: ./kubernetes/apps/default/miniflux/app
   postBuild:
     substitute:
       APP: *app
+      DATABASE_MODE: session
       NAMESPACE: *namespace
       OIDC_DISPLAY_NAME: "Miniflux"
       OIDC_CALLBACK: /oauth2/oidc/callback

@@ -1,0 +1,79 @@
+---
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSetInputProvider
+metadata:
+  name: database-client-registry-bootstrap
+  namespace: kro-system
+  labels:
+    database.naktis.eu/admission: "true"
+spec:
+  type: Static
+  defaultValues:
+    type: bootstrap
+---
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSet
+metadata:
+  name: database-client-registry
+  namespace: kro-system
+  annotations:
+    fluxcd.controlplane.io/reconcile: enabled
+    fluxcd.controlplane.io/reconcileEvery: 1m
+spec:
+  inputStrategy:
+    name: Permute
+  inputsFrom:
+  - apiVersion: fluxcd.controlplane.io/v1
+    kind: ResourceSetInputProvider
+    selector:
+      matchLabels:
+        database.naktis.eu/admission: 'true'
+  resourcesTemplate: |
+    <<- $data := dict "version" "1" >>
+    <<- range $k, $in := inputs >>
+    <<- if kindIs "map" $in >>
+    <<- if eq (default "" (index $in "type")) "postgres" >>
+    <<- range $c := $in.clients >>
+    <<- $ns := default $in.namespace $c.namespace >>
+    <<- $p := printf "pg.%s.%s.%s" $ns $in.name $c.name >>
+    <<- $_ := set $data $p $c.serviceAccount >>
+    <<- $aliases := list >>
+    <<- $targets := list >>
+    <<- range $t := $c.containers >>
+    <<- $kind := ternary "init" "app" (default false $t.init) >>
+    <<- $targets = append $targets (printf "%s.%s" $kind $t.name) >>
+    <<- range $a := $t.accounts >>
+    <<- $aliases = append $aliases $a >>
+    <<- $role := printf "%s-%s" $in.name $a >>
+    <<- if eq $a "owner" >>
+    <<- $role = $in.owner >>
+    <<- else if has $a (default (list) $in.externalAccounts) >>
+    <<- $role = $a >>
+    <<- end >>
+    <<- $_ := set $data (printf "%s.role.%s" $p $a) $role >>
+    <<- $_ := set $data (printf "%s.mount.%s.%s.%s" $p $kind $t.name $a) "true" >>
+    <<- end >>
+    <<- end >>
+    <<- $_ := set $data (printf "%s.aliases" $p) (join "," (uniq $aliases)) >>
+    <<- $_ := set $data (printf "%s.targets" $p) (join "," (uniq $targets)) >>
+    <<- end >>
+    <<- else if eq (default "" (index $in "type")) "dragonfly" >>
+    <<- $p := printf "df.%s.%s" $in.namespace $in.name >>
+    <<- $_ := set $data $p $in.serviceAccount >>
+    <<- $_ := set $data (printf "%s.identity" $p) $in.identity >>
+    <<- if eq $in.mode "proxy" >>
+    <<- $_ := set $data (printf "%s.mount.init.dragonfly-tunnel" $p) "true" >>
+    <<- $_ := set $data (printf "%s.target" $p) "init.dragonfly-tunnel" >>
+    <<- else >>
+    <<- $_ := set $data (printf "%s.mount.app.%s" $p $in.container) "true" >>
+    <<- $_ := set $data (printf "%s.target" $p) (printf "app.%s" $in.container) >>
+    <<- end >>
+    <<- end >>
+    <<- end >>
+    <<- end >>
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: database-client-registry
+      namespace: kro-system
+    data: << $data | toJson >>

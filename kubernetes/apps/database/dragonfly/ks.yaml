@@ -11,6 +11,8 @@ spec:
       app.kubernetes.io/name: *app
   components: []
   dependsOn:
+    - name: kro-config
+      namespace: kro-system
     - name: dragonfly-operator
       namespace: dragonfly-system
   healthChecks:

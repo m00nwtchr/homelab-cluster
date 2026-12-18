@@ -1,14 +1,14 @@
 ---
-# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# Opt-in replacement for components/database for an app-template controller.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
-# openapi:
-#   path: http://crd-patcher.default.svc/definitions.json?crd=helm.toolkit.fluxcd.io.v2.HelmRelease&extraProp=helm.toolkit.fluxcd.io.v2.HelmRelease:spec.values.defaultPodOptions.schedulingGates
+components:
+  - ./manual
 patches:
   - target:
-      kind: HelmRelease
       group: helm.toolkit.fluxcd.io
       version: v2
+      kind: HelmRelease
     patch: |-
       apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
@@ -17,6 +17,9 @@ patches:
       spec:
         values:
           defaultPodOptions:
+            labels:
+              postgres.naktis.eu/database: ${APP}
+              postgres.naktis.eu/client: app
             annotations:
               k8s.ksgate.org/postgres-ready: |
                 {
@@ -45,27 +48,3 @@ patches:
               - name: k8s.ksgate.org/postgres-ready
               - name: k8s.ksgate.org/postgres-service
               - name: k8s.ksgate.org/database-applied
-          persistence:
-            postgres-certs:
-              type: custom
-              globalMounts:
-                - path: /var/run/secrets/postgresql
-              volumeSpec:
-                csi:
-                  driver: csi.cert-manager.io
-                  readOnly: true
-                  volumeAttributes:
-                    csi.cert-manager.io/issuer-name: postgres-client-ca
-                    csi.cert-manager.io/issuer-kind: ClusterIssuer
-                    csi.cert-manager.io/key-algorithm: ECDSA
-                    csi.cert-manager.io/key-size: "384"
-                    csi.cert-manager.io/key-encoding: PKCS8
-                    csi.cert-manager.io/key-usages: client auth
-                    csi.cert-manager.io/common-name: ${DATABASE_OWNER:=${APP}}
-                    csi.cert-manager.io/dns-names: $${POD_NAME}.$${POD_NAMESPACE}.svc.cluster.local
-            root-ca:
-              type: configMap
-              name: root-ca
-              defaultMode: 0440
-              globalMounts:
-                - path: /var/run/secrets/root-ca

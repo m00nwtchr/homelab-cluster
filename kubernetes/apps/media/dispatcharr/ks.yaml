@@ -14,6 +14,8 @@ spec:
     - ../../../../components/database
     - ../../../../components/kopiur
   dependsOn:
+    - name: kro-config
+      namespace: kro-system
     - name: kopiur
       namespace: kopiur-system
   interval: 30m
@@ -30,3 +32,4 @@ spec:
     substituteFrom:
       - name: cluster-secrets
         kind: Secret
+

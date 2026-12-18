@@ -1,0 +1,44 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dfguard-certificate-requests
+  namespace: database
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: database-workload-request
+subjects:
+- kind: ServiceAccount
+  name: dfguard
+  namespace: database
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: dfguard-infrastructure-issuer
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups:
+      - cert-manager.io
+      apiVersions:
+      - v1
+      operations:
+      - CREATE
+      resources:
+      - certificaterequests
+  validations:
+  - expression: |-
+      request.userInfo.username != "system:serviceaccount:database:dfguard" || (request.namespace == "database" && object.spec.issuerRef.kind == "Issuer" && object.spec.issuerRef.name in ["database-server-ca", "dragonfly-client-ca"] && object.spec.issuerRef.group == "cert-manager.io")
+    message: DFGuard may request only its local infrastructure issuers
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: dfguard-infrastructure-issuer
+spec:
+  policyName: dfguard-infrastructure-issuer
+  validationActions:
+  - Deny

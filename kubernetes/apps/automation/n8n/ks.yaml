@@ -23,6 +23,8 @@ spec:
     name: n8n
   wait: false
   dependsOn:
+    - name: kro-config
+      namespace: kro-system
     - name: kopiur
       namespace: kopiur-system
   postBuild:
@@ -31,3 +33,4 @@ spec:
     substituteFrom:
       - kind: Secret
         name: cluster-secrets
+

@@ -16,6 +16,9 @@ spec:
       kind: HelmRelease
       name: *app
       namespace: *namespace
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   path: ./kubernetes/apps/matrix/maubot/app
   postBuild:
@@ -31,3 +34,4 @@ spec:
     name: maubot
   targetNamespace: *namespace
   timeout: 5m
+

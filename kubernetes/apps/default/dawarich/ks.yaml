@@ -17,11 +17,26 @@ spec:
   #  dependsOn:
   #    - name: rook-ceph-cluster
   #      namespace: rook-ceph
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
+  patches:
+    - target:
+        group: kro.run
+        kind: PostgresDatabase
+      patch: |-
+        - op: add
+          path: /spec/clients/0/containers/-
+          value:
+            name: sidekick
+            accounts:
+            - owner
   interval: 1h
   path: ./kubernetes/apps/default/dawarich/app
   postBuild:
     substitute:
       APP: *app
+      DATABASE_MODE: session
       NAMESPACE: *namespace
       DATABASE_EXTENSIONS: |
         [
