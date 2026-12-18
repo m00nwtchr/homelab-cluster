@@ -1,0 +1,10 @@
+---
+apiVersion: kro.run/v1alpha1
+kind: DragonflyClient
+metadata:
+  name: ${APP}
+spec:
+  serviceAccount: ${DRAGONFLY_SERVICE_ACCOUNT:=${APP}}
+  identity: ${APP}
+  mode: ${DRAGONFLY_MODE:=proxy}
+  container: ${DRAGONFLY_CONTAINER:=app}

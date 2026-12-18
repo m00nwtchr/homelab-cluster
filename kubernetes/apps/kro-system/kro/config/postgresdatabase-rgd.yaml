@@ -186,7 +186,7 @@ spec:
         roleRef:
           apiGroup: rbac.authorization.k8s.io
           kind: ClusterRole
-          name: postgres-workload-request
+          name: database-workload-request
         subjects:
           - kind: ServiceAccount
             name: ${client.serviceAccount}

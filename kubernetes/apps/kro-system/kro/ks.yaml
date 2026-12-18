@@ -30,7 +30,7 @@ spec:
     - name: kro
     - name: cert-manager-approver-policy
       namespace: cert-manager
-    - name: postgres-csi-driver
+    - name: cert-manager-csi-driver
       namespace: cert-manager
   interval: 1h
   retryInterval: 2m
@@ -43,5 +43,8 @@ spec:
     - apiVersion: kro.run/v1alpha1
       kind: ResourceGraphDefinition
       name: postgresdatabase
+    - apiVersion: kro.run/v1alpha1
+      kind: ResourceGraphDefinition
+      name: dragonflyclient
   timeout: 5m
   wait: false

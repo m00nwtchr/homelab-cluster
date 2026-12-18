@@ -25,3 +25,4 @@ spec:
     app:
       approveSignerNames:
         - clusterissuers.cert-manager.io/postgres-client-ca
+        - clusterissuers.cert-manager.io/dfguard-client-ca

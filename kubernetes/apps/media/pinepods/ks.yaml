@@ -16,6 +16,8 @@ spec:
     - ../../../../components/dragonfly
     - ../../../../components/gatus/guarded
   dependsOn:
+    - name: kro-config
+      namespace: kro-system
     - name: kopiur
       namespace: kopiur-system
   interval: 1h

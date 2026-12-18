@@ -26,13 +26,12 @@ spec:
   values:
     crds:
       enabled: true
-    # The workload ClusterIssuer is approved only by approver-policy.
+    # Workload ClusterIssuers are approved only by approver-policy.
     # The namespaced PostgreSQL infrastructure Issuer uses the default approver.
     approveSignerNames:
       - issuers.cert-manager.io/*
       - clusterissuers.cert-manager.io/selfsigned
       - clusterissuers.cert-manager.io/cluster-ca
-      - clusterissuers.cert-manager.io/dfguard-client-ca
       - clusterissuers.cert-manager.io/letsencrypt-production-shortlived
     replicaCount: 1
     dns01RecursiveNameservers: "https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"

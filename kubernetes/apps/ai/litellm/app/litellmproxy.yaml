@@ -9,6 +9,7 @@ spec:
   serviceAccountName: litellm
   automountServiceAccountToken: false
   podLabels:
+    dragonfly.naktis.eu/client: litellm
     postgres.naktis.eu/database: litellm
     postgres.naktis.eu/client: app
   image: ghcr.io/berriai/litellm-database:v1.109.1@sha256:932c54440654f8f8466a85887612d95dcfb04ae2fc01257844332f4bf3b96986

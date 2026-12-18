@@ -61,10 +61,10 @@ class PostgresAdmission(unittest.TestCase):
         self.assertNotIn("clusterissuers.cert-manager.io/*", signers)
         self.assertNotIn("clusterissuers.cert-manager.io/postgres-client-ca", signers)
         ap = one(CM + "approver-policy/helmrelease.yaml", "HelmRelease", "cert-manager-approver-policy")
-        self.assertEqual(ap["spec"]["values"]["app"]["approveSignerNames"], ["clusterissuers.cert-manager.io/postgres-client-ca"])
-        csi = one(CM + "postgres-csi-driver/helmrelease.yaml", "HelmRelease", "postgres-csi-driver")
+        self.assertEqual(ap["spec"]["values"]["app"]["approveSignerNames"], ["clusterissuers.cert-manager.io/postgres-client-ca", "clusterissuers.cert-manager.io/dfguard-client-ca"])
+        csi = one(CM + "csi-driver/helmrelease.yaml", "HelmRelease", "cert-manager-csi-driver")
         driver = csi["spec"]["values"]["app"]["driver"]
-        self.assertEqual(driver["name"], "postgres.csi.cert-manager.io")
+        self.assertEqual(driver.get("name", "csi.cert-manager.io"), "csi.cert-manager.io")
         self.assertTrue(driver["useTokenRequest"])
 
     def test_admission_fail_closed(self):
@@ -74,7 +74,7 @@ class PostgresAdmission(unittest.TestCase):
         self.assertEqual(p["spec"]["paramKind"]["kind"], "PostgresDatabase")
         v = one(KRO + "postgres-client-admission.yaml", "ValidatingAdmissionPolicyBinding", "postgres-client-opt-in")
         self.assertEqual(v["spec"]["validationActions"], ["Deny"])
-        r = one(KRO + "postgres-client-admission.yaml", "ClusterRole", "postgres-workload-request")
+        r = one(KRO + "postgres-client-admission.yaml", "ClusterRole", "database-workload-request")
         self.assertEqual(r["rules"], [{"apiGroups": ["cert-manager.io"], "resources": ["certificaterequests"], "verbs": ["create"]}])
 
     def test_existing_service_account_is_preserved(self):
@@ -131,6 +131,24 @@ class PostgresAdmission(unittest.TestCase):
         self.assertNotIn("postgres-approval", [d["metadata"]["name"] for d in docs(CM + "ks.yaml")])
         kro_config = one("kubernetes/apps/kro-system/kro/ks.yaml", "Kustomization", "kro-config")
         self.assertIn({"name": "cert-manager-approver-policy", "namespace": "cert-manager"}, kro_config["spec"]["dependsOn"])
+
+    def test_dragonfly_workload_authentication(self):
+        cm = one(CM + "app/helmrelease.yaml", "HelmRelease", "cert-manager")
+        self.assertNotIn("clusterissuers.cert-manager.io/dfguard-client-ca", cm["spec"]["values"]["approveSignerNames"])
+        rgd = one(KRO + "dragonflyclient-rgd.yaml", "ResourceGraphDefinition", "dragonflyclient")
+        r = {x["id"]: x["template"] for x in rgd["spec"]["resources"]}
+        self.assertEqual(r["policy"]["spec"]["allowed"]["dnsNames"], {"values": ["${schema.spec.identity}"], "required": True})
+        self.assertEqual(r["policy"]["spec"]["selector"]["issuerRef"]["kind"], "ClusterIssuer")
+        self.assertEqual(r["approvalBinding"]["subjects"][0]["name"], "${schema.spec.serviceAccount}")
+        for k in ("mutationBinding", "validationBinding"):
+            self.assertEqual(r[k]["spec"]["matchResources"]["objectSelector"]["matchLabels"], {"dragonfly.naktis.eu/client": "${schema.metadata.name}"})
+        cmks = docs(CM + "ks.yaml")
+        self.assertNotIn("postgres-csi-driver", [d["metadata"]["name"] for d in cmks])
+        self.assertTrue(any(d["metadata"]["name"] == "cert-manager-csi-driver" for d in cmks))
+        for name in ("postgres-client-issuer", "dragonfly-client-issuer"):
+            file = "postgres-client-admission.yaml" if name.startswith("postgres") else "dragonfly-client-admission.yaml"
+            guard = one(KRO + file, "ValidatingAdmissionPolicy", name)
+            self.assertIn('["postgres-client-ca", "dfguard-client-ca"]', guard["spec"]["validations"][0]["expression"])
 
     def test_external_account_and_namespace(self):
         rgd = one(KRO + "postgresdatabase-rgd.yaml", "ResourceGraphDefinition", "postgresdatabase")

@@ -8,7 +8,6 @@ resources:
   - ./postgres-pkcs12.yaml
   - ./guardrail.yaml
   - ./litellmproxy.yaml
-  - ./mutatingadmissionpolicy.yaml
   - ./virtualkey.yaml
   - ./models/auto.yaml
   - ./models/chatgpt.yaml

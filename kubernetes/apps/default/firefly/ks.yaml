@@ -12,7 +12,7 @@ spec:
   components:
     - ../../../../components/kopiur
     - ../../../../components/database/admission/manual
-    - ../../../../components/dragonfly
+    - ../../../../components/dragonfly/manual
     #    - ../../../../components/oidc/envoy
     - ../../../../components/gatus/guarded
   #  dependsOn:

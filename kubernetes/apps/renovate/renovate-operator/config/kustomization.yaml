@@ -5,4 +5,5 @@ kind: Kustomization
 resources:
   - ./mutatingadmissionpolicy.yaml
   - ./renovatejob.yaml
+  - ./serviceaccount.yaml
   - ./secret.sops.yaml

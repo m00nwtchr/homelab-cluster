@@ -26,6 +26,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      DRAGONFLY_SERVICE_ACCOUNT: infisical-infisical
       DATABASE_CONTAINER: infisical-standalone-postgres-infisical
       DATABASE_SERVICE_ACCOUNT: infisical-infisical
       NAMESPACE: *namespace

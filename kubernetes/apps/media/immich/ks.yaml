@@ -27,6 +27,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      DRAGONFLY_SERVICE_ACCOUNT: immich-server
       DATABASE_CONTAINER: main
       DATABASE_SERVICE_ACCOUNT: immich-server
       NAMESPACE: *namespace

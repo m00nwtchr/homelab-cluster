@@ -11,6 +11,9 @@ spec:
       app.kubernetes.io/name: *app
   components:
     - ../../../../components/dragonfly
+  dependsOn:
+    - name: kro-config
+      namespace: kro-system
   interval: 1h
   retryInterval: 2m
   path: ./kubernetes/apps/default/nitter/app

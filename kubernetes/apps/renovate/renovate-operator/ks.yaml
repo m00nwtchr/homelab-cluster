@@ -50,6 +50,8 @@ spec:
     - ../../../../components/dragonfly/manual
     - ../../../../components/s3
   dependsOn:
+    - name: kro-config
+      namespace: kro-system
     - name: renovate-operator
       namespace: *namespace
   interval: 1h
@@ -58,6 +60,7 @@ spec:
   postBuild:
     substitute:
       APP: renovate
+      DRAGONFLY_SERVICE_ACCOUNT: renovate
       S3_ID_KEY: AWS_ACCESS_KEY_ID
       S3_SECRET_KEY: AWS_SECRET_ACCESS_KEY
     substituteFrom:

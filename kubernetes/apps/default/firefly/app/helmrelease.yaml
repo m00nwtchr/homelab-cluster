@@ -16,6 +16,7 @@ spec:
         pod:
           labels:
             postgres.naktis.eu/database: firefly
+            dragonfly.naktis.eu/client: firefly
             postgres.naktis.eu/client: app
           annotations:
             k8s.ksgate.org/postgres-ready: |

@@ -1,10 +1,8 @@
 # PostgreSQL certificate admission cutover
 
 One coordinated migration of the PostgreSQL consumers, retaining the existing
-`postgres-client-ca` ClusterIssuer, CA Secret, database and owner roles. No
-changes to Dragonfly's CSI driver or issuer. A distinct PostgreSQL CSI driver
-uses Kubernetes workload identity (token requests) instead of the legacy
-driver's shared issuance identity.
+`postgres-client-ca` ClusterIssuer, CA Secret, database and owner roles. PostgreSQL and Dragonfly share the original cert-manager CSI driver with
+Kubernetes workload identity (token requests).
 
 ## Application configuration
 
@@ -127,7 +125,7 @@ may temporarily fail to mount. Schedule a maintenance window.
 2. Verify the reflected CA Secret in `postgres` and the namespaced
    `Issuer/postgres-client-ca` are ready. Verify the replication and pooler
    Certificates reference this Issuer. Inspect current cert expiry. Ensure the
-   workload approver-policy controller and driver are ready before disabling
+   workload approver-policy controller and shared driver are ready before disabling
    default approval for the workload ClusterIssuer. Flux dependencies order
    application changes after the new approver and driver, but do not make the
    controller rollover and all Pod replacements atomic.
@@ -145,7 +143,7 @@ may temporarily fail to mount. Schedule a maintenance window.
    Audit for old Pods, outstanding requests, obsolete static client Secrets
    and unexpected certificate subjects. Rotate the CA separately if old
    certificates must be invalidated before expiry.
-6. Confirm Dragonfly and all other issuers still work.
+6. Confirm Dragonfly and all other issuers work, including the namespaced DFGuard infrastructure certificates. See [Dragonfly admission](dragonfly-admission.md).
 
 Rollback must restore the former application wiring and the legacy default
 approval for the PostgreSQL ClusterIssuer together (temporarily reopening the old

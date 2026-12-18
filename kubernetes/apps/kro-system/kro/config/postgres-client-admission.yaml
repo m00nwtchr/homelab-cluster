@@ -51,7 +51,7 @@ spec:
             JSONPatch{op: "add", path: "/spec/volumes/-", value: Object.spec.volumes{
               name: "pg-client-" + a,
               csi: Object.spec.volumes.csi{
-                driver: "postgres.csi.cert-manager.io", readOnly: true,
+                driver: "csi.cert-manager.io", readOnly: true,
                 volumeAttributes: {
                   "csi.cert-manager.io/issuer-name": "postgres-client-ca",
                   "csi.cert-manager.io/issuer-kind": "ClusterIssuer",
@@ -168,7 +168,7 @@ spec:
         variables.volumes.exists(v, v.name == "root-ca" && has(v.configMap) && v.configMap.name == "root-ca")
       message: Expected root CA ConfigMap volume
     - expression: |-
-        variables.aliases.all(a, variables.volumes.exists(v, v.name == "pg-client-" + a && has(v.csi) && v.csi.driver == "postgres.csi.cert-manager.io" && v.csi.readOnly && v.csi.volumeAttributes == {
+        variables.aliases.all(a, variables.volumes.exists(v, v.name == "pg-client-" + a && has(v.csi) && v.csi.driver == "csi.cert-manager.io" && v.csi.readOnly && v.csi.volumeAttributes == {
                 "csi.cert-manager.io/issuer-name": "postgres-client-ca",
                 "csi.cert-manager.io/issuer-kind": "ClusterIssuer",
                 "csi.cert-manager.io/issuer-group": "cert-manager.io",
@@ -181,7 +181,7 @@ spec:
               }))
       message: Postgres CSI volume must use the exact approved issuer, role and settings
     - expression: |-
-        variables.volumes.all(v, !has(v.csi) || v.csi.driver != "postgres.csi.cert-manager.io" || v.name in variables.volumeNames)
+        variables.volumes.all(v, !(has(v.csi) && has(v.csi.volumeAttributes) && "csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes && v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] == "postgres-client-ca") || v.name in variables.volumeNames)
       message: Undeclared Postgres CSI volume
     - expression: |-
         (!has(object.spec.containers) || object.spec.containers.all(c,
@@ -237,16 +237,16 @@ spec:
         has(object.metadata.labels) && "postgres.naktis.eu/database" in object.metadata.labels
     - name: hasSecureVolume
       expression: |-
-        has(object.spec.volumes) && object.spec.volumes.exists(v, has(v.csi) && v.csi.driver == "postgres.csi.cert-manager.io")
+        has(object.spec.volumes) && object.spec.volumes.exists(v, has(v.csi) && has(v.csi.volumeAttributes) && "csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes && v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] == "postgres-client-ca" && v.csi.driver == "csi.cert-manager.io")
   validations:
     - expression: |-
         !variables.optedIn || (variables.hasSecureVolume && "postgres.naktis.eu/client" in object.metadata.labels && has(object.spec.serviceAccountName) && object.spec.serviceAccountName != "default")
       message: Postgres client binding or application ServiceAccount not ready
     - expression: |-
         !variables.hasSecureVolume || variables.optedIn
-      message: Postgres CSI driver requires a PostgresDatabase opt-in
+      message: Postgres CSI certificate requires a PostgresDatabase opt-in
     - expression: |-
-        !has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.csi) || v.csi.driver == "postgres.csi.cert-manager.io" || !has(v.csi.volumeAttributes) || !("csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes) || v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] != "postgres-client-ca")
+        !has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.csi) || v.csi.driver == "csi.cert-manager.io" || !has(v.csi.volumeAttributes) || !("csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes) || v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] != "postgres-client-ca")
       message: Postgres client certificates require the workload-identity CSI driver
 ---
 apiVersion: admissionregistration.k8s.io/v1
@@ -279,8 +279,8 @@ spec:
   failurePolicy: Fail
   validations:
     - expression: |-
-        !params.spec.clients.exists(c, request.userInfo.username == "system:serviceaccount:" + (c.namespace != "" ? c.namespace : params.metadata.namespace) + ":" + c.serviceAccount) || (object.spec.issuerRef.name == "postgres-client-ca" && object.spec.issuerRef.kind == "ClusterIssuer" && object.spec.issuerRef.group == "cert-manager.io")
-      message: Postgres-authorized ServiceAccounts may only request from the Postgres workload issuer in this namespace
+        !params.spec.clients.exists(c, request.userInfo.username == "system:serviceaccount:" + (c.namespace != "" ? c.namespace : params.metadata.namespace) + ":" + c.serviceAccount) || (object.spec.issuerRef.name in ["postgres-client-ca", "dfguard-client-ca"] && object.spec.issuerRef.kind == "ClusterIssuer" && object.spec.issuerRef.group == "cert-manager.io")
+      message: Database-authorized ServiceAccounts may only request from the restricted workload issuers
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
@@ -325,7 +325,7 @@ spec:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: postgres-workload-request
+  name: database-workload-request
 rules:
   - apiGroups:
       - cert-manager.io

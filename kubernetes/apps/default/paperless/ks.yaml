@@ -27,6 +27,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      DRAGONFLY_MODE: direct
       NAMESPACE: *namespace
       CONTROLLER: StatefulSet
       KOPIUR_PVC: paperless-media
