@@ -55,6 +55,7 @@ kind: Kustomization
 metadata:
   name: kro-registry
 spec:
+  components: []
   interval: 1h
   retryInterval: 1m
   path: ./kubernetes/apps/kro-system/kro/registry
