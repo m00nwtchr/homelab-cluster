@@ -50,7 +50,7 @@ spec:
 
       image:
         repository: infisical/infisical
-        tag: "v0.167.17@sha256:fe28c8eaa2147ffc670db01da5af13b0d8c475a94327928fcbd0cc417b576248"
+        tag: "v0.167.29@sha256:f734ecff139662a9fe37af530706fda2cbef8510ddd35a360ef427a71385542a"
         pullPolicy: IfNotPresent
       replicaCount: 2
 
