@@ -30,7 +30,7 @@ spec:
     providers:
       - name: kanidm
         issuer: https://idm.${MAIN_DOMAIN}/oauth2/openid/${APP}
-        audiences: [ *app ]
+        audiences: [*app]
         remoteJWKS:
           uri: https://idm.${MAIN_DOMAIN}/oauth2/openid/${APP}/public_key.jwk
         extractFrom:

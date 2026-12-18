@@ -1,4 +1,5 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/admissionregistration.k8s.io/mutatingadmissionpolicy_v1beta1.json
 apiVersion: admissionregistration.k8s.io/v1beta1
 kind: MutatingAdmissionPolicy
 metadata:
@@ -9,50 +10,51 @@ spec:
     kind: DragonflyClient
   matchConstraints:
     resourceRules:
-    - apiGroups:
-      - ''
-      apiVersions:
-      - v1
-      operations:
-      - CREATE
-      resources:
-      - pods
+      - apiGroups:
+          - ""
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+        resources:
+          - pods
   failurePolicy: Fail
   reinvocationPolicy: IfNeeded
   variables:
-  - name: volumes
-    expression: |-
-      has(object.spec.volumes) ? object.spec.volumes : []
-  - name: inits
-    expression: |-
-      has(object.spec.initContainers) ? object.spec.initContainers : []
-  - name: containerIndex
-    expression: |-
-      object.spec.containers.map(c, c.name).indexOf(params.spec.container)
-  mutations:
-  - patchType: JSONPatch
-    jsonPatch:
+    - name: volumes
       expression: |-
-        (!has(object.spec.volumes) ? [JSONPatch{op: "add", path: "/spec/volumes", value: []}] : []) +
-        (!variables.volumes.exists(v, v.name == "root-ca") ? [JSONPatch{op: "add", path: "/spec/volumes/-", value: Object.spec.volumes{name: "root-ca", configMap: Object.spec.volumes.configMap{name: "root-ca", defaultMode: 288}}}] : []) +
-        (!variables.volumes.exists(v, v.name == "dragonfly-certs") ? [JSONPatch{op: "add", path: "/spec/volumes/-", value: Object.spec.volumes{name: "dragonfly-certs", csi: Object.spec.volumes.csi{driver: "csi.cert-manager.io", readOnly: true, volumeAttributes: {"csi.cert-manager.io/issuer-name": "dfguard-client-ca", "csi.cert-manager.io/issuer-kind": "ClusterIssuer", "csi.cert-manager.io/issuer-group": "cert-manager.io", "csi.cert-manager.io/key-algorithm": "ECDSA", "csi.cert-manager.io/key-size": "384", "csi.cert-manager.io/key-encoding": "PKCS8", "csi.cert-manager.io/key-usages": "client auth", "csi.cert-manager.io/duration": "24h", "csi.cert-manager.io/dns-names": string(params.spec.identity)}}}}] : []) +
-        (params.spec.mode == "proxy" && !variables.inits.exists(c, c.name == "dragonfly-tunnel") ?
-          ((!has(object.spec.initContainers) ? [JSONPatch{op: "add", path: "/spec/initContainers", value: []}] : []) +
-          [JSONPatch{op: "add", path: "/spec/initContainers/-", value: Object.spec.initContainers{
-            name: "dragonfly-tunnel", image: "ghcr.io/m00nwtchr/dfguard:0.2.9@sha256:2a098b5d81e1dc56cabdd783f901660ffafdc4f4f6b6bc09271c4e926985b0a1",
-            args: ["tunnel"], restartPolicy: "Always", env: [Object.spec.initContainers.env{name: "DFGUARD_TUNNEL_CERT", value: "/var/run/secrets/dragonfly/tls.crt"},
-        Object.spec.initContainers.env{name: "DFGUARD_TUNNEL_KEY", value: "/var/run/secrets/dragonfly/tls.key"},
-        Object.spec.initContainers.env{name: "DFGUARD_TUNNEL_CA", value: "/var/run/secrets/root-ca/ca.crt"},
-        Object.spec.initContainers.env{name: "DFGUARD_TUNNEL_UPSTREAM", value: "dfguard.database.svc.cluster.local.:6379"},
-        Object.spec.initContainers.env{name: "DFGUARD_TUNNEL_TCP_NODELAY", value: "true"}],
-            volumeMounts: [Object.spec.initContainers.volumeMounts{name: "dragonfly-certs", mountPath: "/var/run/secrets/dragonfly", readOnly: true}, Object.spec.initContainers.volumeMounts{name: "root-ca", mountPath: "/var/run/secrets/root-ca", readOnly: true}],
-            securityContext: Object.spec.initContainers.securityContext{allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: Object.spec.initContainers.securityContext.capabilities{drop: ["ALL"]}, seccompProfile: Object.spec.initContainers.securityContext.seccompProfile{type: "RuntimeDefault"}}
-          }}]) : []) +
-        (params.spec.mode == "direct" && object.spec.containers.exists(c, c.name == params.spec.container) ?
-          ((!has(object.spec.containers[variables.containerIndex].volumeMounts) ? [JSONPatch{op: "add", path: "/spec/containers/" + string(variables.containerIndex) + "/volumeMounts", value: []}] : []) +
-          ["dragonfly-certs", "root-ca"].filter(n, !has(object.spec.containers[variables.containerIndex].volumeMounts) || !object.spec.containers[variables.containerIndex].volumeMounts.exists(m, m.name == n)).map(n,
-          JSONPatch{op: "add", path: "/spec/containers/" + string(variables.containerIndex) + "/volumeMounts/-", value: Object.spec.containers.volumeMounts{name: n, mountPath: n == "root-ca" ? "/var/run/secrets/root-ca" : "/var/run/secrets/dragonfly", readOnly: true}})) : [])
+        has(object.spec.volumes) ? object.spec.volumes : []
+    - name: inits
+      expression: |-
+        has(object.spec.initContainers) ? object.spec.initContainers : []
+    - name: containerIndex
+      expression: |-
+        object.spec.containers.map(c, c.name).indexOf(params.spec.container)
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: |-
+          (!has(object.spec.volumes) ? [JSONPatch{op: "add", path: "/spec/volumes", value: []}] : []) +
+          (!variables.volumes.exists(v, v.name == "root-ca") ? [JSONPatch{op: "add", path: "/spec/volumes/-", value: Object.spec.volumes{name: "root-ca", configMap: Object.spec.volumes.configMap{name: "root-ca", defaultMode: 288}}}] : []) +
+          (!variables.volumes.exists(v, v.name == "dragonfly-certs") ? [JSONPatch{op: "add", path: "/spec/volumes/-", value: Object.spec.volumes{name: "dragonfly-certs", csi: Object.spec.volumes.csi{driver: "csi.cert-manager.io", readOnly: true, volumeAttributes: {"csi.cert-manager.io/issuer-name": "dfguard-client-ca", "csi.cert-manager.io/issuer-kind": "ClusterIssuer", "csi.cert-manager.io/issuer-group": "cert-manager.io", "csi.cert-manager.io/key-algorithm": "ECDSA", "csi.cert-manager.io/key-size": "384", "csi.cert-manager.io/key-encoding": "PKCS8", "csi.cert-manager.io/key-usages": "client auth", "csi.cert-manager.io/duration": "24h", "csi.cert-manager.io/dns-names": string(params.spec.identity)}}}}] : []) +
+          (params.spec.mode == "proxy" && !variables.inits.exists(c, c.name == "dragonfly-tunnel") ?
+            ((!has(object.spec.initContainers) ? [JSONPatch{op: "add", path: "/spec/initContainers", value: []}] : []) +
+            [JSONPatch{op: "add", path: "/spec/initContainers/-", value: Object.spec.initContainers{
+              name: "dragonfly-tunnel", image: "ghcr.io/m00nwtchr/dfguard:0.2.9@sha256:2a098b5d81e1dc56cabdd783f901660ffafdc4f4f6b6bc09271c4e926985b0a1",
+              args: ["tunnel"], restartPolicy: "Always", env: [Object.spec.initContainers.env{name: "DFGUARD_TUNNEL_CERT", value: "/var/run/secrets/dragonfly/tls.crt"},
+          Object.spec.initContainers.env{name: "DFGUARD_TUNNEL_KEY", value: "/var/run/secrets/dragonfly/tls.key"},
+          Object.spec.initContainers.env{name: "DFGUARD_TUNNEL_CA", value: "/var/run/secrets/root-ca/ca.crt"},
+          Object.spec.initContainers.env{name: "DFGUARD_TUNNEL_UPSTREAM", value: "dfguard.database.svc.cluster.local.:6379"},
+          Object.spec.initContainers.env{name: "DFGUARD_TUNNEL_TCP_NODELAY", value: "true"}],
+              volumeMounts: [Object.spec.initContainers.volumeMounts{name: "dragonfly-certs", mountPath: "/var/run/secrets/dragonfly", readOnly: true}, Object.spec.initContainers.volumeMounts{name: "root-ca", mountPath: "/var/run/secrets/root-ca", readOnly: true}],
+              securityContext: Object.spec.initContainers.securityContext{allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: Object.spec.initContainers.securityContext.capabilities{drop: ["ALL"]}, seccompProfile: Object.spec.initContainers.securityContext.seccompProfile{type: "RuntimeDefault"}}
+            }}]) : []) +
+          (params.spec.mode == "direct" && object.spec.containers.exists(c, c.name == params.spec.container) ?
+            ((!has(object.spec.containers[variables.containerIndex].volumeMounts) ? [JSONPatch{op: "add", path: "/spec/containers/" + string(variables.containerIndex) + "/volumeMounts", value: []}] : []) +
+            ["dragonfly-certs", "root-ca"].filter(n, !has(object.spec.containers[variables.containerIndex].volumeMounts) || !object.spec.containers[variables.containerIndex].volumeMounts.exists(m, m.name == n)).map(n,
+            JSONPatch{op: "add", path: "/spec/containers/" + string(variables.containerIndex) + "/volumeMounts/-", value: Object.spec.containers.volumeMounts{name: n, mountPath: n == "root-ca" ? "/var/run/secrets/root-ca" : "/var/run/secrets/dragonfly", readOnly: true}})) : [])
 ---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/admissionregistration.k8s.io/validatingadmissionpolicy_v1.json
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -64,38 +66,39 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     resourceRules:
-    - apiGroups:
-      - ''
-      apiVersions:
-      - v1
-      operations:
-      - CREATE
-      resources:
-      - pods
+      - apiGroups:
+          - ""
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+        resources:
+          - pods
   variables:
-  - name: volumes
-    expression: |-
-      has(object.spec.volumes) ? object.spec.volumes : []
-  - name: inits
-    expression: |-
-      has(object.spec.initContainers) ? object.spec.initContainers : []
+    - name: volumes
+      expression: |-
+        has(object.spec.volumes) ? object.spec.volumes : []
+    - name: inits
+      expression: |-
+        has(object.spec.initContainers) ? object.spec.initContainers : []
   validations:
-  - expression: |-
-      object.spec.serviceAccountName == params.spec.serviceAccount && params.spec.serviceAccount != "default"
-    message: Unexpected Dragonfly ServiceAccount
-  - expression: |-
-      variables.volumes.exists(v, v.name == "root-ca" && has(v.configMap) && v.configMap.name == "root-ca")
-    message: Expected root CA ConfigMap
-  - expression: |-
-      variables.volumes.exists(v, v.name == "dragonfly-certs" && has(v.csi) && v.csi.driver == "csi.cert-manager.io" && v.csi.readOnly && v.csi.volumeAttributes == {"csi.cert-manager.io/issuer-name": "dfguard-client-ca", "csi.cert-manager.io/issuer-kind": "ClusterIssuer", "csi.cert-manager.io/issuer-group": "cert-manager.io", "csi.cert-manager.io/key-algorithm": "ECDSA", "csi.cert-manager.io/key-size": "384", "csi.cert-manager.io/key-encoding": "PKCS8", "csi.cert-manager.io/key-usages": "client auth", "csi.cert-manager.io/duration": "24h", "csi.cert-manager.io/dns-names": params.spec.identity}) && variables.volumes.all(v, !(has(v.csi) && has(v.csi.volumeAttributes) && "csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes && v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] == "dfguard-client-ca") || v.name == "dragonfly-certs")
-    message: Dragonfly certificate volume must use the authorized identity and settings
-  - expression: |-
-      params.spec.mode == "proxy" ? variables.inits.exists(c, c.name == "dragonfly-tunnel" && c.restartPolicy == "Always" && has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "dragonfly-certs" && m.mountPath == "/var/run/secrets/dragonfly" && m.readOnly && !has(m.subPath) && !has(m.subPathExpr)) && c.volumeMounts.exists(m, m.name == "root-ca" && m.mountPath == "/var/run/secrets/root-ca")) : object.spec.containers.exists(c, c.name == params.spec.container && has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "dragonfly-certs" && m.mountPath == "/var/run/secrets/dragonfly" && m.readOnly && !has(m.subPath) && !has(m.subPathExpr)) && c.volumeMounts.exists(m, m.name == "root-ca" && m.mountPath == "/var/run/secrets/root-ca"))
-    message: Expected Dragonfly client container
-  - expression: |-
-      object.spec.containers.all(c, (params.spec.mode == "direct" && c.name == params.spec.container) || (!has(c.volumeMounts) || c.volumeMounts.all(m, m.name != "dragonfly-certs"))) && variables.inits.all(c, (params.spec.mode == "proxy" && c.name == "dragonfly-tunnel") || (!has(c.volumeMounts) || c.volumeMounts.all(m, m.name != "dragonfly-certs")))
-    message: Only the declared Dragonfly client may mount its key
+    - expression: |-
+        object.spec.serviceAccountName == params.spec.serviceAccount && params.spec.serviceAccount != "default"
+      message: Unexpected Dragonfly ServiceAccount
+    - expression: |-
+        variables.volumes.exists(v, v.name == "root-ca" && has(v.configMap) && v.configMap.name == "root-ca")
+      message: Expected root CA ConfigMap
+    - expression: |-
+        variables.volumes.exists(v, v.name == "dragonfly-certs" && has(v.csi) && v.csi.driver == "csi.cert-manager.io" && v.csi.readOnly && v.csi.volumeAttributes == {"csi.cert-manager.io/issuer-name": "dfguard-client-ca", "csi.cert-manager.io/issuer-kind": "ClusterIssuer", "csi.cert-manager.io/issuer-group": "cert-manager.io", "csi.cert-manager.io/key-algorithm": "ECDSA", "csi.cert-manager.io/key-size": "384", "csi.cert-manager.io/key-encoding": "PKCS8", "csi.cert-manager.io/key-usages": "client auth", "csi.cert-manager.io/duration": "24h", "csi.cert-manager.io/dns-names": params.spec.identity}) && variables.volumes.all(v, !(has(v.csi) && has(v.csi.volumeAttributes) && "csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes && v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] == "dfguard-client-ca") || v.name == "dragonfly-certs")
+      message: Dragonfly certificate volume must use the authorized identity and settings
+    - expression: |-
+        params.spec.mode == "proxy" ? variables.inits.exists(c, c.name == "dragonfly-tunnel" && c.restartPolicy == "Always" && has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "dragonfly-certs" && m.mountPath == "/var/run/secrets/dragonfly" && m.readOnly && !has(m.subPath) && !has(m.subPathExpr)) && c.volumeMounts.exists(m, m.name == "root-ca" && m.mountPath == "/var/run/secrets/root-ca")) : object.spec.containers.exists(c, c.name == params.spec.container && has(c.volumeMounts) && c.volumeMounts.exists(m, m.name == "dragonfly-certs" && m.mountPath == "/var/run/secrets/dragonfly" && m.readOnly && !has(m.subPath) && !has(m.subPathExpr)) && c.volumeMounts.exists(m, m.name == "root-ca" && m.mountPath == "/var/run/secrets/root-ca"))
+      message: Expected Dragonfly client container
+    - expression: |-
+        object.spec.containers.all(c, (params.spec.mode == "direct" && c.name == params.spec.container) || (!has(c.volumeMounts) || c.volumeMounts.all(m, m.name != "dragonfly-certs"))) && variables.inits.all(c, (params.spec.mode == "proxy" && c.name == "dragonfly-tunnel") || (!has(c.volumeMounts) || c.volumeMounts.all(m, m.name != "dragonfly-certs")))
+      message: Only the declared Dragonfly client may mount its key
 ---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/admissionregistration.k8s.io/validatingadmissionpolicy_v1.json
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -103,30 +106,31 @@ metadata:
 spec:
   matchConstraints:
     resourceRules:
-    - apiGroups:
-      - ''
-      apiVersions:
-      - v1
-      operations:
-      - CREATE
-      resources:
-      - pods
+      - apiGroups:
+          - ""
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+        resources:
+          - pods
   failurePolicy: Fail
   variables:
-  - name: optedIn
-    expression: |-
-      has(object.metadata.labels) && "dragonfly.naktis.eu/client" in object.metadata.labels
-  - name: hasVolume
-    expression: |-
-      has(object.spec.volumes) && object.spec.volumes.exists(v, has(v.csi) && has(v.csi.volumeAttributes) && "csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes && v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] == "dfguard-client-ca" && v.csi.driver == "csi.cert-manager.io")
+    - name: optedIn
+      expression: |-
+        has(object.metadata.labels) && "dragonfly.naktis.eu/client" in object.metadata.labels
+    - name: hasVolume
+      expression: |-
+        has(object.spec.volumes) && object.spec.volumes.exists(v, has(v.csi) && has(v.csi.volumeAttributes) && "csi.cert-manager.io/issuer-name" in v.csi.volumeAttributes && v.csi.volumeAttributes["csi.cert-manager.io/issuer-name"] == "dfguard-client-ca" && v.csi.driver == "csi.cert-manager.io")
   validations:
-  - expression: |-
-      variables.optedIn == variables.hasVolume
-    message: Dragonfly opt-in and authorized certificate volume must both be present
-  - expression: |-
-      !variables.optedIn || object.spec.serviceAccountName != "default"
-    message: Dragonfly requires an application ServiceAccount
+    - expression: |-
+        variables.optedIn == variables.hasVolume
+      message: Dragonfly opt-in and authorized certificate volume must both be present
+    - expression: |-
+        !variables.optedIn || object.spec.serviceAccountName != "default"
+      message: Dragonfly requires an application ServiceAccount
 ---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/admissionregistration.k8s.io/validatingadmissionpolicybinding_v1.json
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
@@ -134,8 +138,9 @@ metadata:
 spec:
   policyName: dragonfly-client-opt-in
   validationActions:
-  - Deny
+    - Deny
 ---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/admissionregistration.k8s.io/validatingadmissionpolicy_v1.json
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -143,21 +148,22 @@ metadata:
 spec:
   matchConstraints:
     resourceRules:
-    - apiGroups:
-      - kro.run
-      apiVersions:
-      - v1alpha1
-      operations:
-      - CREATE
-      - UPDATE
-      resources:
-      - dragonflyclients
+      - apiGroups:
+          - kro.run
+        apiVersions:
+          - v1alpha1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - dragonflyclients
   failurePolicy: Fail
   validations:
-  - expression: |-
-      object.spec.identity.matches("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$") && size(object.spec.identity) <= 63 && object.spec.serviceAccount != "default"
-    message: Dragonfly identity must be a literal DNS label and ServiceAccount must be dedicated
+    - expression: |-
+        object.spec.identity.matches("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$") && size(object.spec.identity) <= 63 && object.spec.serviceAccount != "default"
+      message: Dragonfly identity must be a literal DNS label and ServiceAccount must be dedicated
 ---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/admissionregistration.k8s.io/validatingadmissionpolicybinding_v1.json
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
@@ -165,4 +171,4 @@ metadata:
 spec:
   policyName: dragonfly-client-schema
   validationActions:
-  - Deny
+    - Deny

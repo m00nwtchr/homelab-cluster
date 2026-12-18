@@ -47,4 +47,3 @@ spec:
     name: open-webui
   targetNamespace: *namespace
   timeout: 5m
-

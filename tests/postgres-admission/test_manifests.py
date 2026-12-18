@@ -194,6 +194,38 @@ class PostgresAdmission(unittest.TestCase):
                 self.assertTrue(any(c.endswith("components/database") or c.endswith("components/database/admission/manual") for c in d["spec"]["components"]))
         self.assertIn("./admission", docs("kubernetes/components/database/kustomization.yaml")[0]["components"])
 
+    def test_admission_expression_delimiters(self):
+        import re
+        paths = [
+            KRO + "postgres-client-admission.yaml",
+            KRO + "dragonfly-client-admission.yaml",
+            KRO + "database-client-guard.yaml",
+            "kubernetes/apps/ai/litellm/app/postgres-pkcs12.yaml",
+        ]
+        for path in paths:
+            for d in docs(path):
+                spec = d.get("spec", {})
+                expressions = [
+                    x["expression"] for key in ("variables", "validations", "matchConditions")
+                    for x in spec.get(key, []) if "expression" in x
+                ]
+                expressions += [
+                    m["jsonPatch"]["expression"] for m in spec.get("mutations", [])
+                    if "jsonPatch" in m
+                ]
+                for expression in expressions:
+                    with self.subTest(path=path, policy=d["metadata"]["name"]):
+                        # Ignore quoted strings when checking brackets.
+                        tokens = re.sub(r""""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""", "", expression)
+                        stack = []
+                        for char in tokens:
+                            if char in "([{":
+                                stack.append(char)
+                            elif char in ")]}":
+                                self.assertTrue(stack, f"Unexpected {char}: {expression}")
+                                self.assertEqual(stack.pop(), {")": "(", "]": "[", "}": "{"}[char])
+                        self.assertFalse(stack, f"Unclosed delimiters: {expression}")
+
     def test_mutation_object_string_fields(self):
         # MAP Object initializers are statically typed even when CRD params are dyn.
         df = one(KRO + "dragonfly-client-admission.yaml", "MutatingAdmissionPolicy", "dragonfly-client-mounts")

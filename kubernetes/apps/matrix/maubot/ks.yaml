@@ -34,4 +34,3 @@ spec:
     name: maubot
   targetNamespace: *namespace
   timeout: 5m
-

@@ -190,8 +190,6 @@ spec:
         persistentVolumeClaim:
           claimName: git
 
-
-
       - name: forgejo-ssh
         secret:
           secretName: forgejo-ssh
@@ -199,7 +197,6 @@ spec:
     extraContainerVolumeMounts:
       - name: git
         mountPath: "/data/git/"
-
 
       - name: forgejo-ssh
         mountPath: "/data/gitea/ssh/ssh_host_ed25519_key"

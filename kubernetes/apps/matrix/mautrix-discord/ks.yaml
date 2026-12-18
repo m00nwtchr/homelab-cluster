@@ -34,4 +34,3 @@ spec:
     name: mautrix-discord
   targetNamespace: *namespace
   timeout: 5m
-

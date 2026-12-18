@@ -57,4 +57,3 @@ spec:
       sslRootCertFile: /var/run/secrets/root-ca/ca.crt
     url: pooler-rw.postgres.svc:5432
     user: grafana-read
-

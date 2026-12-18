@@ -11,15 +11,15 @@ The component provisions a PostgresDatabase, authorizes the existing application
 ServiceAccount and labels its Pod template. No special PostgreSQL ServiceAccount
 is created. The default container is `app`, the default role is `owner`.
 
-| Flux substitution | Default |
-| --- | --- |
-| APP | Required, database and instance name |
-| DATABASE_OWNER | APP |
-| DATABASE_EXTENSIONS | [] |
-| DATABASE_CONTAINER | app |
-| DATABASE_SERVICE_ACCOUNT | APP |
-| DATABASE_MODE | transaction (session and direct also supported) |
-| DATABASE_HOST | Empty (override the mode-derived host) |
+| Flux substitution        | Default                                         |
+| ------------------------ | ----------------------------------------------- |
+| APP                      | Required, database and instance name            |
+| DATABASE_OWNER           | APP                                             |
+| DATABASE_EXTENSIONS      | []                                              |
+| DATABASE_CONTAINER       | app                                             |
+| DATABASE_SERVICE_ACCOUNT | APP                                             |
+| DATABASE_MODE            | transaction (session and direct also supported) |
+| DATABASE_HOST            | Empty (override the mode-derived host)          |
 
 Use `components/database/admission/manual` for charts or operators whose Pod
 templates need to be labeled individually. Label only the Pods that use the
@@ -34,31 +34,31 @@ certificate authorization):
 apiVersion: kro.run/v1alpha1
 kind: PostgresDatabase
 metadata:
-  name: example
-  namespace: default
+    name: example
+    namespace: default
 spec:
-  accounts:
-    - name: worker
-  permissions:
-    connect:
-      - name: example-worker
-      - name: existing-reader
-  externalAccounts:
-    - existing-reader
-  clients:
-    - name: app
-      serviceAccount: example
-      containers:
-        - name: app
-          accounts: [owner]
+    accounts:
         - name: worker
-          accounts: [worker]
-    - name: reader
-      namespace: observability
-      serviceAccount: example-reader
-      containers:
+    permissions:
+        connect:
+            - name: example-worker
+            - name: existing-reader
+    externalAccounts:
+        - existing-reader
+    clients:
+        - name: app
+          serviceAccount: example
+          containers:
+              - name: app
+                accounts: [owner]
+              - name: worker
+                accounts: [worker]
         - name: reader
-          accounts: [existing-reader]
+          namespace: observability
+          serviceAccount: example-reader
+          containers:
+              - name: reader
+                accounts: [existing-reader]
 ```
 
 The owner mounts at /var/run/secrets/postgresql; other aliases mount at

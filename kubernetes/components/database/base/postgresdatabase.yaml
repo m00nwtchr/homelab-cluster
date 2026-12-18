@@ -1,4 +1,5 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kro.run/postgresdatabase_v1alpha1.json
 apiVersion: kro.run/v1alpha1
 kind: PostgresDatabase
 metadata:

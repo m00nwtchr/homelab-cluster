@@ -44,13 +44,13 @@ LiteLLM proxy for every model request, including Honcho embeddings.
 
 ## Model and consumer map
 
-| LiteLLM alias | Upstream | Consumer | Purpose |
-| --- | --- | --- | --- |
-| `honcho-fast` | `minimax/MiniMax-M3.1-Flash` | Honcho | Deriver and all dialectical levels |
-| `honcho-quality` | `chatgpt/gpt-6.1-sol` | Honcho | Summary, dream deduction, and dream induction |
-| `honcho-embedding` | Neuralwatt `qwen3-embedding-8b` via LiteLLM's `openai` adapter | Honcho | Memory embeddings, requested at 1536 dimensions |
-| `hermes` | `minimax/MiniMax-M3` | Hermes | Primary agent generation through LiteLLM `/v1` |
-| `mealie` | Neuralwatt `glm-5.3-flash` via LiteLLM's `openai` adapter | Mealie | Existing OpenAI-compatible Mealie integration |
+| LiteLLM alias      | Upstream                                                       | Consumer | Purpose                                         |
+| ------------------ | -------------------------------------------------------------- | -------- | ----------------------------------------------- |
+| `honcho-fast`      | `minimax/MiniMax-M3.1-Flash`                                   | Honcho   | Deriver and all dialectical levels              |
+| `honcho-quality`   | `chatgpt/gpt-6.1-sol`                                          | Honcho   | Summary, dream deduction, and dream induction   |
+| `honcho-embedding` | Neuralwatt `qwen3-embedding-8b` via LiteLLM's `openai` adapter | Honcho   | Memory embeddings, requested at 1536 dimensions |
+| `hermes`           | `minimax/MiniMax-M3`                                           | Hermes   | Primary agent generation through LiteLLM `/v1`  |
+| `mealie`           | Neuralwatt `glm-5.3-flash` via LiteLLM's `openai` adapter      | Mealie   | Existing OpenAI-compatible Mealie integration   |
 
 The old Ollama, Groq, and ChatGPT 5.4 LiteLLM aliases are removed. Direct
 Ollama consumers remain unchanged because they do not route through LiteLLM.
@@ -61,17 +61,17 @@ Honcho v3 supports `MODEL_CONFIG__THINKING_EFFORT` on each feature and on
 each dialectic level. The implementation will set these independently rather
 than applying one global value:
 
-| Honcho workload | Alias | Effort |
-| --- | --- | --- |
-| Deriver | `honcho-fast` / MiniMax M3.1-Flash | `low` |
-| Dialectic `minimal` | `honcho-fast` / MiniMax M3.1-Flash | `low` |
-| Dialectic `low` | `honcho-fast` / MiniMax M3.1-Flash | `low` |
-| Dialectic `medium` | `honcho-fast` / MiniMax M3.1-Flash | `medium` |
-| Dialectic `high` | `honcho-fast` / MiniMax M3.1-Flash | `high` |
-| Dialectic `max` | `honcho-fast` / MiniMax M3.1-Flash | `max` |
-| Summary | `honcho-quality` / GPT-6.1 Sol | `medium` |
-| Dream deduction | `honcho-quality` / GPT-6.1 Sol | `high` |
-| Dream induction | `honcho-quality` / GPT-6.1 Sol | `high` |
+| Honcho workload     | Alias                              | Effort   |
+| ------------------- | ---------------------------------- | -------- |
+| Deriver             | `honcho-fast` / MiniMax M3.1-Flash | `low`    |
+| Dialectic `minimal` | `honcho-fast` / MiniMax M3.1-Flash | `low`    |
+| Dialectic `low`     | `honcho-fast` / MiniMax M3.1-Flash | `low`    |
+| Dialectic `medium`  | `honcho-fast` / MiniMax M3.1-Flash | `medium` |
+| Dialectic `high`    | `honcho-fast` / MiniMax M3.1-Flash | `high`   |
+| Dialectic `max`     | `honcho-fast` / MiniMax M3.1-Flash | `max`    |
+| Summary             | `honcho-quality` / GPT-6.1 Sol     | `medium` |
+| Dream deduction     | `honcho-quality` / GPT-6.1 Sol     | `high`   |
+| Dream induction     | `honcho-quality` / GPT-6.1 Sol     | `high`   |
 
 MiniMax M3.1-Flash explicitly supports `low`, `medium`, `high`, `xhigh`, and
 `max` reasoning effort. The GPT quality route uses Honcho's OpenAI-compatible

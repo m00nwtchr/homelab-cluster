@@ -38,4 +38,3 @@ patches:
             schedulingGates:
               - name: k8s.ksgate.org/dragonfly-ready
               - name: k8s.ksgate.org/dragonfly-service
-

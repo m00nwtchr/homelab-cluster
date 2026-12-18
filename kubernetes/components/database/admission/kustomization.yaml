@@ -1,4 +1,5 @@
 ---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
 # Opt-in replacement for components/database for an app-template controller.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component

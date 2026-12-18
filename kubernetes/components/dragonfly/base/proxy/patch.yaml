@@ -1,39 +1,40 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: not-used
 spec:
   postRenderers:
-  - kustomize:
-      patches:
-      - target:
-          group: apps
-          version: v1
-          kind: Deployment
-          labelSelector: naktis.eu/no-dragonfly-stunnel!=true
-        patch: |-
-          apiVersion: apps/v1
-          kind: Deployment
-          metadata:
-            name: ignored
-          spec:
-            template:
+    - kustomize:
+        patches:
+          - target:
+              group: apps
+              version: v1
+              kind: Deployment
+              labelSelector: naktis.eu/no-dragonfly-stunnel!=true
+            patch: |-
+              apiVersion: apps/v1
+              kind: Deployment
               metadata:
-                labels:
-                  dragonfly.naktis.eu/client: ${APP}
-      - target:
-          group: apps
-          version: v1
-          kind: StatefulSet
-          labelSelector: naktis.eu/no-dragonfly-stunnel!=true
-        patch: |-
-          apiVersion: apps/v1
-          kind: StatefulSet
-          metadata:
-            name: ignored
-          spec:
-            template:
+                name: ignored
+              spec:
+                template:
+                  metadata:
+                    labels:
+                      dragonfly.naktis.eu/client: ${APP}
+          - target:
+              group: apps
+              version: v1
+              kind: StatefulSet
+              labelSelector: naktis.eu/no-dragonfly-stunnel!=true
+            patch: |-
+              apiVersion: apps/v1
+              kind: StatefulSet
               metadata:
-                labels:
-                  dragonfly.naktis.eu/client: ${APP}
+                name: ignored
+              spec:
+                template:
+                  metadata:
+                    labels:
+                      dragonfly.naktis.eu/client: ${APP}

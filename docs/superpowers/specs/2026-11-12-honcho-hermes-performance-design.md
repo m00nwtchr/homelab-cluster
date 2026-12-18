@@ -181,13 +181,13 @@ and the local Dragonfly cache enabled.
   device login; no account identifier or OAuth material is committed.
 - Add two model aliases as `LiteLLMModel` resources, both with
   `spec.info.mode: responses`:
-  - `honcho-fast` -> `chatgpt/<fastest model available to the account>` for
-    dialectic and deriver work. Start with the account's verified small/fast
-    Codex model, expected to be the `gpt-5.4-mini` class.
-  - `honcho-quality` -> `chatgpt/<stronger model available to the account>`
-    for summaries and dream deduction/induction. Verify the concrete model ID
-    against the authenticated `/v1/models` response; fall back to
-    `honcho-fast` if the subscription does not expose a stronger model.
+    - `honcho-fast` -> `chatgpt/<fastest model available to the account>` for
+      dialectic and deriver work. Start with the account's verified small/fast
+      Codex model, expected to be the `gpt-5.4-mini` class.
+    - `honcho-quality` -> `chatgpt/<stronger model available to the account>`
+      for summaries and dream deduction/induction. Verify the concrete model ID
+      against the authenticated `/v1/models` response; fall back to
+      `honcho-fast` if the subscription does not expose a stronger model.
 - Keep the proxy reachable only through its in-cluster ClusterIP Service; do
   not create an HTTPRoute for it. Honcho uses a `LiteLLMVirtualKey`-generated
   scoped key, stored in the operator-managed Secret, rather than the ChatGPT
@@ -244,7 +244,7 @@ and the local Dragonfly cache enabled.
   than copying an unverified reference tag.
 - Render and inspect the Flux dependency chain as
   `litellm-system/litellm-operator -> ai/litellm -> ai/honcho ->
-  hermes/honcho`, and verify the generated LiteLLM Service and Honcho Secret
+hermes/honcho`, and verify the generated LiteLLM Service and Honcho Secret
   names before enabling Hermes.
 
 ## Acceptance checks
