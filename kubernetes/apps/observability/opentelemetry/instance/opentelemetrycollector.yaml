@@ -7,6 +7,16 @@ metadata:
 spec:
   config:
     receivers:
+      otlp/machines:
+        protocols:
+          http:
+            endpoint: "[::]:4320"
+            tls:
+              min_version: "1.3"
+              cert_file: /etc/otel/tls/tls.crt
+              key_file: /etc/otel/tls/tls.key
+              client_ca_file: /etc/otel/trust/ca.crt
+
       otlp:
         protocols:
           grpc:
@@ -46,10 +56,26 @@ spec:
           processors: [memory_limiter]
           exporters: [otlp_grpc]
         logs:
-          receivers: [otlp]
+          receivers: [otlp, otlp/machines]
           processors: [memory_limiter]
           exporters: [otlp_http]
         metrics:
-          receivers: [otlp]
+          receivers: [otlp, otlp/machines]
           processors: [memory_limiter, deltatocumulative]
           exporters: [otlp_http]
+
+  volumes:
+    - name: machine-ca
+      configMap:
+        name: machine-ca
+    - name: otlp-tls
+      secret:
+        secretName: otlp-tls
+
+  volumeMounts:
+    - name: machine-ca
+      mountPath: /etc/otel/trust
+      readOnly: true
+    - name: otlp-tls
+      mountPath: /etc/otel/tls
+      readOnly: true

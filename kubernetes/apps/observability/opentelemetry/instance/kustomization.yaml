@@ -2,6 +2,17 @@
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+
 resources:
   - ./instrumentation.yaml
   - ./opentelemetrycollector.yaml
+  - ./certificate.yaml
+  - ./tlsroute.yaml
+
+configMapGenerator:
+  - name: machine-ca
+    files:
+      - ca.crt=./resources/machine-ca.pem
+
+configurations:
+  - ./resources/kustomizeconfig.yaml

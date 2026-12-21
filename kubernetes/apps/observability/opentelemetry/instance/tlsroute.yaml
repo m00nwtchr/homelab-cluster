@@ -1,0 +1,38 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/gateway.networking.k8s.io/listenerset_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: otel
+spec:
+  parentRef:
+    name: internal
+    namespace: network
+  listeners:
+    - name: otlp
+      hostname: "otel.${MAIN_DOMAIN}"
+      port: 443
+      protocol: TLS
+      tls:
+        mode: Passthrough
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/gateway.networking.k8s.io/tlsroute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: TLSRoute
+metadata:
+  name: otel
+  annotations:
+    external-dns.alpha.kubernetes.io/target: "internal.${MAIN_DOMAIN}"
+    external-dns.alpha.kubernetes.io/cloudflare-proxied: "false"
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: otel
+      sectionName: otlp
+  hostnames:
+    - "otel.${MAIN_DOMAIN}"
+  rules:
+    - backendRefs:
+        - name: otel-collector
+          port: 4320
