@@ -68,6 +68,12 @@ spec:
           value: "https://infisical.${MAIN_DOMAIN}"
         - name: ALLOW_INTERNAL_IP_CONNECTIONS
           value: "true"
+        - name: LICENSE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: *app
+              key: LICENSE_KEY
+              optional: true
 
     postgresql:
       enabled: false
