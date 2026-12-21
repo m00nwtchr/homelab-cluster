@@ -33,6 +33,7 @@ spec:
       NAMESPACE: *namespace
       NAME: Infisical
       OIDC_CALLBACK: /api/v1/sso/oidc/callback
+      OIDC_LEGACY_CRYPTO: "true"
     substituteFrom:
       - name: cluster-secrets
         kind: Secret
