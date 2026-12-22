@@ -13,5 +13,6 @@ resources:
   - ./podmonitor.yaml
   - ./policies.yaml
   - ./redirect.yaml
+  - ./referencegrant.yaml
   - ./servicemonitor.yaml
   - ./tunnel.yaml

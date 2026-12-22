@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: infisical
+spec:
+  endpointSelector:
+    matchLabels:
+      postgres.naktis.eu/database: infisical
+      postgres.naktis.eu/client: app
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: internal
+            gateway.envoyproxy.io/owning-gateway-namespace: network
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

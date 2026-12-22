@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/gateway.networking.k8s.io/referencegrant_v1beta1.json
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: infisical-wildcard-tls
+  namespace: network
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      namespace: infisical
+  to:
+    - group: ""
+      kind: Secret
+      name: wildcard-${MAIN_DOMAIN/./-}-tls

@@ -1,4 +1,47 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/gateway.networking.k8s.io/listenerset_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: infisical
+spec:
+  parentRef:
+    name: internal
+    namespace: network
+  listeners:
+    - name: https
+      hostname: infisical.${MAIN_DOMAIN}
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: wildcard-${MAIN_DOMAIN/./-}-tls
+            namespace: network
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/gateway.envoyproxy.io/clienttrafficpolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: infisical-mtls
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: infisical
+  tls:
+    minVersion: "1.3"
+    clientValidation:
+      mode: Request
+  headers:
+    earlyRequestHeaders:
+      set:
+        - name: X-Real-Ip
+          value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+---
 # yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/gateway.networking.k8s.io/httproute_v1.json
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -7,9 +50,17 @@ metadata:
 spec:
   hostnames: ["${APP}.${MAIN_DOMAIN}"]
   parentRefs:
-    - name: internal
-      namespace: network
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: infisical
+      sectionName: https
   rules:
-    - backendRefs:
+    - filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            set:
+              - name: X-Identity-Tls-Cert-Auth-Client-Cert
+                value: "%DOWNSTREAM_PEER_CERT%"
+      backendRefs:
         - name: *app
           port: 8080
