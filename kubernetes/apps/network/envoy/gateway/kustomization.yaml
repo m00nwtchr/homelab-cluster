@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./certificate.yaml
   - ./dnsendpoint.yaml
+  - ./envoypatchpolicy.yaml
   - ./envoyproxy.yaml
   - ./external.yaml
   - ./gatewayclass.yaml
