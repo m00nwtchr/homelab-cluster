@@ -176,5 +176,6 @@ spec:
           - SYS_RESOURCE
 
     # Needed `hostNamespaceOnly: true` for Tailscale operator
+    # hNO: true breaks connectivity for pods with network policies
     socketLB:
-      hostNamespaceOnly: true
+      hostNamespaceOnly: false
