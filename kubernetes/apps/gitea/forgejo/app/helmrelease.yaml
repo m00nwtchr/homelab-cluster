@@ -56,10 +56,10 @@ spec:
     # https://codeberg.org/forgejo/-/packages/container/forgejo/14.0.2
     image:
       rootless: true
-      # registry: code.forgejo.org
-      # repository: forgejo/forgejo
-      # tag: 14.0.2-rootless
-      # digest: sha256:5552c9e25f353760420b8ac7a7f0f0a788ff571bbfd8e2c1e93503d3e2e1b87a
+      registry: code.forgejo.org
+      repository: forgejo/forgejo
+      tag: 17.0.5-rootless
+      digest: sha256:721c0b67b67233cb5055ecd9203867aeb96a55d6a40b9011636649ee709ca9c9
 
     # initPreScript: |
     #   curl -L -o libinfisical-pkcs11.tar.gz \

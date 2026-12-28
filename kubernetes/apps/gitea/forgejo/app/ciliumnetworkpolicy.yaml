@@ -1,0 +1,159 @@
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/kguardian.dev/auditnetworkpolicy_v1alpha1.json
+apiVersion: kguardian.dev/v1alpha1
+kind: AuditNetworkPolicy
+metadata:
+  name: "forgejo-policy"
+  namespace: gitea
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: forgejo
+      app.kubernetes.io/name: forgejo
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/controller: anubis
+              app.kubernetes.io/instance: "forgejo-anubis"
+              app.kubernetes.io/name: "forgejo-anubis"
+      ports:
+        - protocol: TCP
+          port: 3000
+    - from:
+        - podSelector:
+            matchLabels:
+              app: "source-controller"
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "flux-system"
+      ports:
+        - protocol: TCP
+          port: 3000
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              "app.kubernetes.io/managed-by": "envoy-gateway"
+              app.kubernetes.io/name: envoy
+              "gateway.envoyproxy.io/owning-gateway-name": internal
+              "gateway.envoyproxy.io/owning-gateway-namespace": network
+              "gateway.networking.k8s.io/gateway-name": internal
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+      ports:
+        - protocol: TCP
+          port: 3000
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              "app.kubernetes.io/managed-by": "envoy-gateway"
+              app.kubernetes.io/name: envoy
+              "gateway.envoyproxy.io/owning-gateway-name": external
+              "gateway.envoyproxy.io/owning-gateway-namespace": network
+              "gateway.networking.k8s.io/gateway-name": external
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+      ports:
+        - protocol: TCP
+          port: 2222
+    - from:
+        - podSelector:
+            matchLabels:
+              app: "keda-operator"
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: keda
+      ports:
+        - protocol: TCP
+          port: 3000
+    # host-network peer kguardian/kguardian-controller on node m00nsrv — podSelector cannot match host traffic
+    # host-network peer openebs-system/openebs-zfs-localpv-node on node m00nsrv — podSelector cannot match host traffic
+    - from:
+        - ipBlock:
+            cidr: "2a02:a313:43e4:7080::7dc5/128"
+      ports:
+        - protocol: TCP
+          port: 3000
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 140.82.121.3/32
+      ports:
+        - protocol: TCP
+          port: 443
+    - to:
+        - ipBlock:
+            cidr: 140.82.121.4/32
+      ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 22
+    - to:
+        - ipBlock:
+            cidr: "2001:41d0:303:e224::/128"
+      ports:
+        - protocol: TCP
+          port: 465
+    - to:
+        - ipBlock:
+            cidr: "2001:41d0:403:4876::/128"
+      ports:
+        - protocol: TCP
+          port: 465
+    - to:
+        - podSelector:
+            matchLabels:
+              app: dfguard
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: database
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to:
+        - podSelector:
+            matchLabels:
+              app: "webhook-receiver"
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "flux-system"
+      ports:
+        - protocol: TCP
+          port: 80
+    - to:
+        - podSelector:
+            matchLabels:
+              app: "renovate-operator"
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: renovate
+      ports:
+        - protocol: TCP
+          port: 8082
+    - to:
+        - podSelector:
+            matchLabels:
+              app: "pooler-rw"
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app: coredns
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+      ports:
+        - protocol: UDP
+          port: 53
