@@ -44,7 +44,7 @@ spec:
       app:
         hostnames: ["matrix.${MAIN_DOMAIN}"]
         parentRefs:
-          - name: tunnel
+          - name: external
             namespace: network
           - name: internal
             namespace: network
