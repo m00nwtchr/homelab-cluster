@@ -6,4 +6,5 @@ metadata:
   name: ${APP}
 spec:
   owner: ${DATABASE_OWNER:=${APP}}
+  mode: ${DATABASE_MODE:=transaction}
   extensions: ${DATABASE_EXTENSIONS:=[]}
