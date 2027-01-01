@@ -69,6 +69,37 @@ spec:
     #               - port: "9119"
     #                 protocol: TCP
 
+    rbac:
+      roles:
+        readonly:
+          type: ClusterRole
+          rules:
+            - apiGroups: [""]
+              resources: ["namespaces", "pods", "services", "endpoints", "persistentvolumeclaims", "events"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["apps"]
+              resources: ["deployments", "daemonsets", "statefulsets", "replicasets"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["batch"]
+              resources: ["jobs", "cronjobs"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["discovery.k8s.io"]
+              resources: ["endpointslices"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["events.k8s.io"]
+              resources: ["events"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["metrics.k8s.io"]
+              resources: ["pods", "nodes"]
+              verbs: ["get", "list"]
+      bindings:
+        readonly:
+          type: ClusterRoleBinding
+          roleRef:
+            identifier: readonly
+          subjects:
+            - identifier: hermes
+
     controllers:
       *app :
         annotations:
