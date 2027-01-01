@@ -69,10 +69,6 @@ spec:
     #               - port: "9119"
     #                 protocol: TCP
 
-    serviceAccount:
-      hermes:
-        forceRename: hermes
-
     rbac:
       roles:
         readonly:
@@ -106,8 +102,6 @@ spec:
 
     controllers:
       *app :
-        serviceAccount:
-          identifier: hermes
         annotations:
           reloader.stakater.com/auto: "true"
         pod:
