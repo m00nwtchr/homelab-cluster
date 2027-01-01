@@ -69,8 +69,14 @@ spec:
     #               - port: "9119"
     #                 protocol: TCP
 
+    serviceAccount:
+      hermes:
+        name: hermes
+
     controllers:
       *app :
+        serviceAccount:
+          identifier: hermes
         annotations:
           reloader.stakater.com/auto: "true"
         pod:
