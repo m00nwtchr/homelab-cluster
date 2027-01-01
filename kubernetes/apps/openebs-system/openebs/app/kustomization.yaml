@@ -6,3 +6,17 @@ resources:
   - ./helmrelease.yaml
   - ./snapshotclass.yaml
   - ./storageclass.yaml
+patches:
+  - target:
+      group: storage.k8s.io
+      version: v1
+      kind: StorageClass
+      name: "zfs-.*"
+    patch: |-
+      - op: add
+        path: /allowedTopologies
+        value:
+          - matchLabelExpressions:
+              - key: openebs.io/nodename
+                values:
+                  - m00nsrv
