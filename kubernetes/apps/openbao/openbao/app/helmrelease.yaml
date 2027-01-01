@@ -1,0 +1,227 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/source.toolkit.fluxcd.io/ocirepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: openbao
+spec:
+  interval: 5m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 0.30.9
+  url: oci://ghcr.io/openbao/charts/openbao
+  verify:
+    provider: cosign
+    matchOIDCIdentity:
+      - issuer: "^https://token.actions.githubusercontent.com$"
+        subject: "^https://github.com/openbao/openbao-helm.*$"
+---
+# yaml-language-server: $schema=https://k8s-schemas.cdn.naktis.eu/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app openbao
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: *app
+  values:
+    global:
+      tlsDisable: false
+
+    injector:
+      enabled: false
+
+    server:
+      # image:
+      #   registry: ghcr.io
+      #   repository: openbao/openbao
+      #   tag: "2.7.4"
+
+      resources:
+        limits:
+          squat.ai/tpmrm: 1
+
+      dataStorage:
+        enabled: false
+
+      extraArgs: "-config=/opt/openbao-seal/seal.hcl"
+
+      extraEnvironmentVars:
+        LD_LIBRARY_PATH: /opt/tpm2-pkcs11
+        TPM2_PKCS11_STORE: /openbao/data/tpm2-pkcs11
+
+      extraSecretEnvironmentVars:
+        - envName: BAO_HSM_PIN
+          secretName: openbao-tpm-pin
+          secretKey: pin
+
+      standalone:
+        config: |
+          ui = true
+
+          listener "tcp" {
+            address         = "[::]:8200"
+            cluster_address = "[::]:8201"
+
+            tls_cert_file = "/var/run/secrets/openbao-tls/tls.crt"
+            tls_key_file  = "/var/run/secrets/openbao-tls/tls.key"
+
+            telemetry {
+              unauthenticated_metrics_access = true
+            }
+          }
+
+          storage "pebbledb" {
+            path = "/openbao/data/pebbledb"
+          }
+
+          plugin_directory = "/opt/openbao/plugins"
+          plugin_auto_download = true
+
+          plugin "kms" "pkcs11" {
+            image = "ghcr.io/openbao/openbao-plugin-kms-pkcs11:v0.4.0@sha256:ab7ef39c6e77f22cb43342e5b2991bfd91d49ed3a792f87b12ad04612299fef9"
+          }
+
+          telemetry {
+            prometheus_retention_time = "30s"
+            disable_hostname = true
+          }
+
+      gateway:
+        tlsRoute:
+          enabled: true
+          hosts:
+            - "bao.${MAIN_DOMAIN}"
+          parentRefs:
+            - group: gateway.networking.k8s.io
+              kind: ListenerSet
+              name: *app
+              sectionName: *app
+
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: *app
+
+        - name: openbao-tls
+          secret:
+            secretName: openbao-tls
+
+        - name: tpm2-pkcs11-image
+          image:
+            reference: ghcr.io/m00nwtchr/tpm2-pkcs11-rc:1.11.0-rc1
+            pullPolicy: IfNotPresent
+
+        - name: pkcs11-runtime
+          emptyDir: {}
+
+        - name: plugin-cache
+          emptyDir: {}
+
+        - name: seal-config
+          emptyDir: {}
+
+        - name: tpm-provisioning
+          configMap:
+            name: openbao-tpm-provisioning
+
+      extraInitContainers:
+        - name: install-pkcs11-runtime
+          image: &openbaoImage ghcr.io/openbao/openbao:2.7.4
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              mkdir -p /runtime/lib
+              cp -a /source-lib/. /runtime/lib/
+          volumeMounts:
+            - name: tpm2-pkcs11-image
+              mountPath: /source-lib
+              readOnly: true
+            - name: pkcs11-runtime
+              mountPath: /runtime
+
+        - name: provision-tpm
+          image: *openbaoImage
+          resources:
+            limits:
+              squat.ai/tpmrm: 1
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              mkdir -p /tmp/p11-tools
+              apk --root /tmp/p11-tools --initdb --usermode \
+                --repositories-file /etc/apk/repositories \
+                --keys-dir /etc/apk/keys --no-cache add opensc
+              export PATH="/tmp/p11-tools/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+              export LD_LIBRARY_PATH="/opt/tpm2-pkcs11:/tmp/p11-tools/usr/lib:/tmp/p11-tools/lib"
+              exec /bin/sh /provisioning/provision-tpm.sh
+          env:
+            - name: TPM2_PKCS11_STORE
+              value: /openbao/data/tpm2-pkcs11
+            - name: OPENBAO_DATA_PATH
+              value: /openbao/data/pebbledb
+            - name: SEAL_CONFIG_DIR
+              value: /opt/openbao-seal
+            - name: P11_USER_PIN
+              valueFrom:
+                secretKeyRef:
+                  name: openbao-tpm-pin
+                  key: pin
+            - name: P11_SO_PIN
+              valueFrom:
+                secretKeyRef:
+                  name: openbao-tpm-pin
+                  key: so-pin
+          volumeMounts:
+            - name: data
+              mountPath: /openbao/data
+            - name: pkcs11-runtime
+              mountPath: /opt/tpm2-pkcs11
+              subPath: lib
+              readOnly: true
+            - name: seal-config
+              mountPath: /opt/openbao-seal
+            - name: tpm-provisioning
+              mountPath: /provisioning
+              readOnly: true
+
+      volumeMounts:
+        - name: data
+          mountPath: /openbao/data
+        - name: openbao-tls
+          mountPath: /var/run/secrets/openbao-tls
+          readOnly: true
+        - name: pkcs11-runtime
+          mountPath: /opt/tpm2-pkcs11
+          subPath: lib
+          readOnly: true
+        - name: plugin-cache
+          mountPath: /opt/openbao/plugins
+        - name: seal-config
+          mountPath: /opt/openbao-seal
+          readOnly: true
+
+      networkPolicy:
+        enabled: false
+
+    csi:
+      enabled: false
+
+    agent:
+      enabled: false
+
+    serverTelemetry:
+      serviceMonitor:
+        enabled: true
+        tlsConfig:
+          serverName: "bao.${MAIN_DOMAIN}"
+          insecureSkipVerify: false
+
+      grafanaDashboard:
+        enabled: true

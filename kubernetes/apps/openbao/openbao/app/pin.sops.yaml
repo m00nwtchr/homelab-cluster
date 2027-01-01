@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openbao-tpm-pin
+type: Opaque
+stringData:
+  pin: ENC[AES256_GCM,data:iC2TdM7DuORcAe052atC73I927ycdrsEHnCWjsk5aUa3BsnHm7lpJkWSvw==,iv:i/rO6JeWRAUUTTQ50bSUpACrP5fJ4B5DNqvEYRJpm+g=,tag:ZVmDIKcCii6pngeZ1a2meA==,type:str]
+  so-pin: ENC[AES256_GCM,data:BVfdf553kn9MepdhyuHp9HNXTmoKu3Lr5pBHOp8WPuXSqPZye5OP7/rfDg==,iv:c9sZZJWzKxhZqKFPhxZNv+5O9cH4PUkRqBbZY2BgTUE=,tag:BOKqTpW9GidHsD2vPHAHRQ==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBwenVlY2s5aVZMc1Ztbyt3
+        L0k4MXpHTDdlb3pvSlQvcGg4RGZMVFdOOURNCjNEajVoRUplQ3IrcW5DTnRvVHlI
+        Qzl2b0c5NUF4UzdQZFluRVhpbEtraVkKLS0tICtRNTduZG1LOVVQMXI0YnR3cjZZ
+        QVpIbUlRVy9RSmRpalNVMVorMUloTTgKwc2+Km6J0kdCacin9APJof983w+Z4mAi
+        N3y+ffZqfN9j+wPhI3+rPo+mF0ECyd+hRBbS9CijskulU0x793offw==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age1689ww93cs2fkv3np57388eyepd789kk3zu47vyx67u8sc48vlprq9qafje
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2027-01-01T23:00:43Z"
+  mac: ENC[AES256_GCM,data:TD9R4YWlw67sOMW0GPBzUwh/kO95qDB+/8gtvyHd4rcQtSjl382MntvYr+rdKOyw+blQRmeC2DlGGzaiJpkJgzhS20eO1uuqVmKHr2QiwN+wiLrV9SHZtwLY34etYPcQU0XowQfM0n1RmzmFOEMYAnR2rq6UO3MrsO3l1PF3OAU=,iv:0zz83wLoan+lfQJb8H6FnqKzipwzr1RQyP1uhwMt+6k=,tag:V0NNpjcCkAiXWNU5jfR5BA==,type:str]
+  mac_only_encrypted: true
+  pgp:
+    - created_at: "2027-01-01T23:00:43Z"
+      enc: |-
+        -----BEGIN PGP MESSAGE-----
+
+        hF4DC0EwVK2S0BUSAQdA/a4IKVh6/k4iu4zYmKKq9/XwEtRxYds2J6f/ffBf0Fkw
+        Ctxnn7si3j5t9xBupgObwiAuLv4CmRFgy+iYB9Z+WqErsBzIocYPZcRmmB9SewEw
+        0lwB2NXeEz6NIevh/ip8GiYAPmhjBus6nuc4gJtg/1zt8MxEk+JQeQh/jKpYjeC6
+        rUxyTq8vNqhO8n8xDSC4aabl6GxmtnCVBWpIiH3tjftTVN1JYNlW1AbaBD+isw==
+        =+He1
+        -----END PGP MESSAGE-----
+      fp: F846C93BF4BEAB99D98D29B2DF3CEC6BF015D41D
+  version: 3.13.3
