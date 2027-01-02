@@ -134,6 +134,8 @@ spec:
               data = {
                 oidc_discovery_url = "https://idm.${MAIN_DOMAIN}/oauth2/openid/openbao"
                 oidc_client_id = "openbao"
+                # Kanidm only offers ES256 for OIDC id tokens.
+                jwt_supported_algs = ["ES256"]
                 oidc_client_secret = {
                   eval_source = "env"
                   eval_type = "string"
@@ -150,11 +152,10 @@ spec:
               data = {
                 role_type = "oidc"
                 user_claim = "sub"
-                groups_claim = "groups"
                 bound_claims = {
-                  groups = "admins@idm.${MAIN_DOMAIN}"
+                  groups = ["admins@idm.${MAIN_DOMAIN}"]
                 }
-                oidc_scopes = ["profile", "email", "groups"]
+                oidc_scopes = ["openid", "profile", "email", "groups"]
                 allowed_redirect_uris = ["https://bao.${MAIN_DOMAIN}/ui/vault/auth/oidc/oidc/callback"]
                 token_policies = ["oidc-admin"]
                 token_ttl = "1h"
