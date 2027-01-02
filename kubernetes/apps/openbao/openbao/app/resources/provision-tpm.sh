@@ -52,14 +52,42 @@ if [ -e "$marker" ]; then
         exit 1
     }
 else
-    # A missing marker with an existing store may indicate interrupted
-    # initialization or lost metadata. Never reset it automatically.
+    # A missing marker with existing data or a non-empty store may indicate
+    # interrupted initialization or lost metadata. Never reset either.
     if [ -e "$OPENBAO_DATA_PATH" ]; then
         echo "OpenBao data exists without a seal marker; refusing to create a replacement key" >&2
         exit 1
     fi
-    if ! mkdir "$TPM2_PKCS11_STORE"; then
-        echo "Store exists without a completed seal marker; manual recovery required" >&2
+    if [ ! -e "$TPM2_PKCS11_STORE" ] && ! mkdir "$TPM2_PKCS11_STORE"; then
+        echo "Cannot create the TPM store; manual investigation required" >&2
+        exit 1
+    fi
+    if [ ! -d "$TPM2_PKCS11_STORE" ] || [ -L "$TPM2_PKCS11_STORE" ]; then
+        echo "TPM store is not a directory or is a symlink; manual investigation required" >&2
+        exit 1
+    fi
+    entries="$(find "$TPM2_PKCS11_STORE" -mindepth 1 -maxdepth 1 -print -quit)" || {
+        echo "Cannot inspect TPM store; manual investigation required" >&2
+        exit 1
+    }
+    if [ -n "$entries" ]; then
+        echo "Store is not empty and has no completed seal marker; manual recovery required" >&2
+        find "$TPM2_PKCS11_STORE" -mindepth 1 -maxdepth 1 -print >&2
+        exit 1
+    fi
+    # Prevent concurrent initializers from both acting on an empty directory.
+    # Leave the lock behind on failure so a partial initialization fails closed.
+    init_lock="$TPM2_PKCS11_STORE/.openbao-init-lock"
+    if ! mkdir "$init_lock"; then
+        echo "Cannot acquire TPM store initialization lock; manual investigation required" >&2
+        exit 1
+    fi
+    entries="$(find "$TPM2_PKCS11_STORE" -mindepth 1 -maxdepth 1 ! -name .openbao-init-lock -print -quit)" || {
+        echo "Cannot inspect locked TPM store; manual investigation required" >&2
+        exit 1
+    }
+    if [ -n "$entries" ]; then
+        echo "Store changed during initialization; manual recovery required" >&2
         exit 1
     fi
 
@@ -99,6 +127,7 @@ else
     done
     printf '%s %s %s %s\n' "$token" "$key" "$bits" "$hash" > "$marker.tmp"
     mv "$marker.tmp" "$marker"
+    rmdir "$init_lock"
 fi
 
 mkdir -p "$SEAL_CONFIG_DIR"

@@ -48,6 +48,18 @@ spec:
       dataStorage:
         enabled: false
 
+      statefulSet:
+        securityContext:
+          pod:
+            runAsNonRoot: true
+            runAsUser: 100
+            runAsGroup: 1000
+            fsGroup: 1000
+            supplementalGroups:
+              - 991
+            seccompProfile:
+              type: RuntimeDefault
+
       extraArgs: "-config=/opt/openbao-seal/seal.hcl"
 
       extraEnvironmentVars:
