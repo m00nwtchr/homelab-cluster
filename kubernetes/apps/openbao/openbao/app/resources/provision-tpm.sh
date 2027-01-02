@@ -19,6 +19,36 @@ printf 'OpenBao TPM OAEP verification' > "$tmp/plain"
 
 p11() { pkcs11-tool --module "$module" "$@"; }
 
+# Accept only an empty directory or the empty schema created when a previous
+# C_Initialize failed before it could access the TPM. Never modify the database
+# while inspecting it, and reject journal files or any other unexpected files.
+store_is_uninitialized() {
+    allowed_lock="$1"
+    extra="$(find "$TPM2_PKCS11_STORE" -mindepth 1 -maxdepth 1 \
+        ! -name tpm2_pkcs11.sqlite3 ! -name "$allowed_lock" -print -quit)" || return 1
+    [ -z "$extra" ] || return 1
+    db="$TPM2_PKCS11_STORE/tpm2_pkcs11.sqlite3"
+    if [ ! -e "$db" ] && [ ! -L "$db" ]; then
+        return 0
+    fi
+    [ -f "$db" ] && [ ! -L "$db" ] || return 1
+    result="$(sqlite3 -readonly -batch "$db" "
+        PRAGMA integrity_check;
+        SELECT (SELECT schema_version FROM schema),
+               (SELECT count(*) FROM schema),
+               (SELECT count(*) FROM pobjects),
+               (SELECT count(*) FROM tokens),
+               (SELECT count(*) FROM sealobjects),
+               (SELECT count(*) FROM tobjects),
+               (SELECT count(*) FROM sqlite_master WHERE
+                   (type = 'table' AND name NOT IN ('schema', 'pobjects', 'tokens', 'sealobjects', 'tobjects'))
+                   OR (type = 'index' AND name != 'sqlite_autoindex_tokens_1')
+                   OR (type = 'trigger' AND name NOT IN ('limit_tokens', 'limit_tobjects'))
+                   OR type NOT IN ('table', 'index', 'trigger'));
+    ")" || return 1
+    [ "$result" = "$(printf 'ok\n9|1|0|0|0|0|0')" ]
+}
+
 # A subshell prevents a failed candidate from changing the selected hash.
 probe_hash() (
     hash="$1"
@@ -52,12 +82,23 @@ if [ -e "$marker" ]; then
         exit 1
     }
 else
-    # A missing marker with existing data or a non-empty store may indicate
-    # interrupted initialization or lost metadata. Never reset either.
+    # Existing OpenBao data or an initialized store may indicate interrupted
+    # initialization or lost metadata. Never reset either.
     if [ -e "$OPENBAO_DATA_PATH" ]; then
         echo "OpenBao data exists without a seal marker; refusing to create a replacement key" >&2
         exit 1
     fi
+    tcti="${TPM2_PKCS11_TCTI:-device:/dev/tpmrm0}"
+    case "$tcti" in
+        device:*)
+            device="${tcti#device:}"
+            device="${device:-/dev/tpmrm0}"
+            if [ ! -r "$device" ] || [ ! -w "$device" ]; then
+                echo "TPM device is not readable and writable: $device" >&2
+                exit 1
+            fi
+            ;;
+    esac
     if [ ! -e "$TPM2_PKCS11_STORE" ] && ! mkdir "$TPM2_PKCS11_STORE"; then
         echo "Cannot create the TPM store; manual investigation required" >&2
         exit 1
@@ -66,12 +107,8 @@ else
         echo "TPM store is not a directory or is a symlink; manual investigation required" >&2
         exit 1
     fi
-    entries="$(find "$TPM2_PKCS11_STORE" -mindepth 1 -maxdepth 1 -print -quit)" || {
-        echo "Cannot inspect TPM store; manual investigation required" >&2
-        exit 1
-    }
-    if [ -n "$entries" ]; then
-        echo "Store is not empty and has no completed seal marker; manual recovery required" >&2
+    if ! store_is_uninitialized ""; then
+        echo "Store is not an empty, uninitialized database; manual recovery required" >&2
         find "$TPM2_PKCS11_STORE" -mindepth 1 -maxdepth 1 -print >&2
         exit 1
     fi
@@ -82,11 +119,7 @@ else
         echo "Cannot acquire TPM store initialization lock; manual investigation required" >&2
         exit 1
     fi
-    entries="$(find "$TPM2_PKCS11_STORE" -mindepth 1 -maxdepth 1 ! -name .openbao-init-lock -print -quit)" || {
-        echo "Cannot inspect locked TPM store; manual investigation required" >&2
-        exit 1
-    }
-    if [ -n "$entries" ]; then
+    if ! store_is_uninitialized .openbao-init-lock; then
         echo "Store changed during initialization; manual recovery required" >&2
         exit 1
     fi

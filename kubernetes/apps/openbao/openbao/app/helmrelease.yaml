@@ -169,7 +169,7 @@ spec:
               mkdir -p /tmp/p11-tools
               apk --root /tmp/p11-tools --initdb --usermode \
                 --repositories-file /etc/apk/repositories \
-                --keys-dir /etc/apk/keys --no-cache --no-scripts add opensc
+                --keys-dir /etc/apk/keys --no-cache --no-scripts add opensc sqlite
               export PATH="/tmp/p11-tools/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
               export LD_LIBRARY_PATH="/opt/tpm2-pkcs11:/tmp/p11-tools/usr/lib:/tmp/p11-tools/lib"
               exec /bin/sh /provisioning/provision-tpm.sh
