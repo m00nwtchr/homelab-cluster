@@ -75,10 +75,19 @@ spec:
           type: ClusterRole
           rules:
             - apiGroups: [""]
-              resources: ["namespaces", "pods", "services", "endpoints", "persistentvolumeclaims", "events"]
+              resources:
+                [
+                  "namespaces",
+                  "pods",
+                  "services",
+                  "endpoints",
+                  "persistentvolumeclaims",
+                  "events",
+                ]
               verbs: ["get", "list", "watch"]
             - apiGroups: ["apps"]
-              resources: ["deployments", "daemonsets", "statefulsets", "replicasets"]
+              resources:
+                ["deployments", "daemonsets", "statefulsets", "replicasets"]
               verbs: ["get", "list", "watch"]
             - apiGroups: ["batch"]
               resources: ["jobs", "cronjobs"]
@@ -107,6 +116,7 @@ spec:
         pod:
           # labels:
           #   egress.policy.home.arpa/internet: "true"
+          automountServiceAccountToken: true
           securityContext:
             fsGroup: 10000
             fsGroupChangePolicy: OnRootMismatch
