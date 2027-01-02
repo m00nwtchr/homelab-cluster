@@ -21,6 +21,11 @@ spec:
       APP: *app
       NAMESPACE: *namespace
       OIDC_CALLBACK: /auth/callback/oidc
+      DATABASE_EXTENSIONS: |
+        [
+          { name: vector },
+          { name: vchord }
+        ]
     substituteFrom:
       - name: cluster-secrets
         kind: Secret
