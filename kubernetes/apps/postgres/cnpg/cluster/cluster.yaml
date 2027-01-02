@@ -49,6 +49,8 @@ spec:
       - hostssl all all all cert clientcert=verify-full map=pooler-map
     pg_ident:
       - pooler-map pooler-rw all
+      # Direct clients authenticate only as the role named by their certificate CN.
+      - 'pooler-map /^(.*)$ \1'
 
     shared_preload_libraries:
       - vchord.so
