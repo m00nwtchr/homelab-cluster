@@ -75,6 +75,7 @@ spec:
             name: postgres
           name: '${schema.spec.owner != "" ? schema.spec.owner : schema.metadata.name}'
           comment: ${schema.metadata.name} user
+          inRoles: [poolable]
           login: true
           superuser: false
           databaseRoleReclaimPolicy: retain
@@ -97,6 +98,7 @@ spec:
           cluster:
             name: postgres
           name: ${schema.metadata.name}-${account.name}
+          inRoles: [poolable]
           login: true
           superuser: false
           bypassrls: false

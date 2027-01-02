@@ -48,7 +48,7 @@ spec:
     pg_hba:
       - hostssl all all all cert clientcert=verify-full map=pooler-map
     pg_ident:
-      - pooler-map pooler-rw all
+      - pooler-map pooler-rw +poolable
       # Direct clients authenticate only as the role named by their certificate CN.
       - 'pooler-map /^(.*)$ \1'
 
@@ -102,6 +102,9 @@ spec:
 
   managed:
     roles:
+      - name: poolable
+        ensure: present
+        login: false
       - name: pooler-rw
         ensure: present
         login: true
