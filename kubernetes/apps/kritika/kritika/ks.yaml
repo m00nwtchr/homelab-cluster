@@ -21,6 +21,7 @@ spec:
       APP: *app
       NAMESPACE: *namespace
       OIDC_CALLBACK: /auth/callback/oidc
+      DATABASE_MODE: direct
       DATABASE_EXTENSIONS: |
         [
           { name: vector },
