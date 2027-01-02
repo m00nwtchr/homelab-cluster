@@ -48,6 +48,10 @@ spec:
       dataStorage:
         enabled: false
 
+      # The chart's default API address does not bracket IPv6 pod addresses.
+      ha:
+        apiAddr: "https://bao.${MAIN_DOMAIN}"
+
       statefulSet:
         securityContext:
           pod:
