@@ -56,6 +56,9 @@ spec:
       app:
         existingSecret: kritika-postgres-app
         key: url
+        # The Kro RGD names the account role <app>-<account>; the chart default
+        # (kritika_app) does not exist, so every GRANT would target a missing role.
+        role: kritika-app
 
     podLabels:
       postgres.naktis.eu/database: kritika
