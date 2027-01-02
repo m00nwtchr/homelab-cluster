@@ -74,6 +74,9 @@ spec:
         - envName: BAO_HSM_PIN
           secretName: openbao-tpm-pin
           secretKey: pin
+        - envName: OPENBAO_OIDC_CLIENT_SECRET
+          secretName: kanidm-openbao-oidc
+          secretKey: client-secret
 
       standalone:
         config: |
@@ -100,6 +103,63 @@ spec:
 
           plugin "kms" "pkcs11" {
             image = "ghcr.io/openbao/openbao-plugin-kms-pkcs11:v0.4.0@sha256:ab7ef39c6e77f22cb43342e5b2991bfd91d49ed3a792f87b12ad04612299fef9"
+          }
+
+          # Only applied during first initialization, not to an existing instance.
+          initialize "oidc" {
+            request "create-admin-policy" {
+              operation = "update"
+              path = "sys/policies/acl/oidc-admin"
+              data = {
+                policy = <<EOH
+          path "*" {
+            capabilities = ["create", "read", "update", "patch", "delete", "list", "scan", "sudo"]
+          }
+          EOH
+              }
+            }
+
+            request "enable-oidc" {
+              operation = "create"
+              path = "sys/auth/oidc"
+              data = {
+                type = "oidc"
+                description = "Kanidm OIDC"
+              }
+            }
+
+            request "configure-oidc" {
+              operation = "update"
+              path = "auth/oidc/config"
+              data = {
+                oidc_discovery_url = "https://idm.${MAIN_DOMAIN}/oauth2/openid/openbao"
+                oidc_client_id = "openbao"
+                oidc_client_secret = {
+                  eval_source = "env"
+                  eval_type = "string"
+                  env_var = "OPENBAO_OIDC_CLIENT_SECRET"
+                  require_present = true
+                }
+                default_role = "admin"
+              }
+            }
+
+            request "create-oidc-admin-role" {
+              operation = "update"
+              path = "auth/oidc/role/admin"
+              data = {
+                role_type = "oidc"
+                user_claim = "sub"
+                groups_claim = "groups"
+                bound_claims = {
+                  groups = "admins@idm.${MAIN_DOMAIN}"
+                }
+                oidc_scopes = ["profile", "email", "groups"]
+                allowed_redirect_uris = ["https://bao.${MAIN_DOMAIN}/ui/vault/auth/oidc/oidc/callback"]
+                token_policies = ["oidc-admin"]
+                token_ttl = "1h"
+              }
+            }
           }
 
           telemetry {

@@ -10,6 +10,7 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   components:
+    - ../../../../components/oidc
     - ../../../../components/kopiur
   dependsOn:
     - name: kopiur
@@ -20,6 +21,10 @@ spec:
     substitute:
       APP: *app
       NAMESPACE: *namespace
+      SUBDOMAIN: bao
+      OIDC_DISPLAY_NAME: OpenBao
+      OIDC_CALLBACK: /ui/vault/auth/oidc/oidc/callback
+      OIDC_GROUP: admins
     substituteFrom:
       - name: cluster-secrets
         kind: Secret
